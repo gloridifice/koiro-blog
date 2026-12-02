@@ -177,13 +177,13 @@ a.post_preview:any-link {
     .slug {
       grid-column: 2;
       grid-row: 2;
-      color: var(--text-color-1);
-      font-weight: 200;
+      color: var(--text-color-2);
       font-size: 14px;
       text-align: left;
       margin: 0;
       margin-top: 12px;
       max-height: 400px;
+      line-height: 1.5;
     }
   }
 }
