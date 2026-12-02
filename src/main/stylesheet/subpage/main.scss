@@ -26,6 +26,19 @@
 
     .post_preview {
       margin: 0;
+
+      &.is-draft {
+        position: relative;
+
+        &::after {
+          content: "";
+          position: absolute;
+          inset: 0;
+          border: 2px dashed var(--text-color-2);
+          border-radius: inherit;
+          pointer-events: none;
+        }
+      }
     }
 
     .content {

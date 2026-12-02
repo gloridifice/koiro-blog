@@ -11,6 +11,7 @@ class BlogElement(val record: ResolvedContent, private val context: PageContext)
     override fun DIV.show(imageLoading: ImgLoading) {
         a(context.routes.content(context.locale, record.bundle.key).serverPath, classes = "post_preview blog large" +
             if (record.fallback || record.variant.header.aiTranslation) " has-translation-marker" else "") {
+            if (!record.bundle.metadata.published) classes += "is-draft"
             lang = record.variant.localeTag
             div("description") {
                 blogIcon(record.bundle.metadata as BlogMetadata)
