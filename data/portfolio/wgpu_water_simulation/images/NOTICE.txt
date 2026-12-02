@@ -1,0 +1,8 @@
+Screenshot: Wgpu Water Simulation README
+https://github.com/gloridifice/wgpu-water-simulation/blob/44b258efca0d463381a5ac6406c2bd1448bcbbd5/readme/cover.jpg
+
+Model shown: Challaborough Pillbox by artfletch, via Sketchfab.
+https://sketchfab.com/3d-models/challaborough-pillbox-374f28fe248646aab57223afaebbcae9
+Licensed under CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+See upstream for details of model processing:
+https://github.com/gloridifice/wgpu-water-simulation/blob/master/assets/models/NOTICE.md

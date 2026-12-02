@@ -1,0 +1,9 @@
+id = "wgpu_water_simulation"
+date = "2026"
+lite = false
+preview = "images/cover.jpg"
+project = "Wgpu Water Simulation"
+published = true
+status = "In Progress"
+type = "PersonalProject"
+url = "https://github.com/gloridifice/wgpu-water-simulation"
