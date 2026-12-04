@@ -967,7 +967,7 @@ After filtering, Godot integrates along Z, starting at the camera and working th
 
 Here's the integration loop:
 
-```c
+```glsl
 ivec2 xy = ivec2(gl_GlobalInvocationID.xy);
 vec3 L_acc = vec3(0.0);  // No accumulated fog light at the camera
 float T_acc = 1.0;       // No attenuation at the camera

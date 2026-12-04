@@ -951,7 +951,7 @@ Godot Forward+ 管线支持原生体积雾。其渲染过程分为 6 个 Pass：
 | `fog_map` | `RGBA16F` 3D，8 B | 滤波期间临时存 X 向结果；积分完成后，RGB 是从相机到该深度的累计雾光，**A 是透射率，不是不透明度**。 | $\mathrm{RGB}=L_{\mathrm{acc,rgb}},\quad \mathrm{A}=T_{\mathrm{acc}}$ |
 积分过程：
 
-```c
+```glsl
 ivec2 xy = ivec2(gl_GlobalInvocationID.xy);
 vec3 L_acc = vec3(0.0);  // 相机起点：还没有雾光
 float T_acc = 1.0;       // 相机起点：还没有衰减

@@ -1,5 +1,6 @@
 package htmlgen.page
 
+import buildsystem.CodeHighlighter
 import content.ResolvedContent
 import htmlgen.ImageAssets
 import htmlgen.component.Catalogue
@@ -9,12 +10,10 @@ import htmlgen.page.home.navigation
 import kotlinx.html.*
 import routing.PageContext
 
-fun HTML.articlePage(record: ResolvedContent, context: PageContext, images: ImageAssets) {
+fun HTML.articlePage(record: ResolvedContent, context: PageContext, images: ImageAssets, highlighter: CodeHighlighter) {
     var collected: ArticleContent.CollectedData? = null
     layout(context, article = record, siteTitle = record.title,
-        jsNames = arrayOf("highlightjs/highlight"),
-        cssNames = arrayOf("post", "color_scheme_v2.dark_mode", "highlightjs/github-dark")) {
-        script { unsafe { +"hljs.highlightAll();" } }
+        cssNames = arrayOf("post", "color_scheme_v2.dark_mode")) {
         div("post") {
             div("sidebar_wrapper_left sidebar_wrapper")
             div("contents") {
@@ -35,7 +34,7 @@ fun HTML.articlePage(record: ResolvedContent, context: PageContext, images: Imag
                 }
                 div("page_content") {
                     lang = record.variant.localeTag
-                    with(ArticleContent(record.variant.markdown, record.variant.sourcePath, images,
+                    with(ArticleContent(record.variant.markdown, record.variant.sourcePath, images, highlighter,
                         linkResolver = { context.routes.resolveLink(record.variant.sourcePath, it, context.locale) },
                         componentTitle = context.text("article.componentTitle"))) {
                         collected = showPostContent()

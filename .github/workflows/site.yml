@@ -46,12 +46,16 @@ jobs:
           cache: npm
       - name: Install npm dependencies
         run: npm ci --no-audit --no-fund
+      - name: Install build-time WebGPU browser
+        run: npx playwright install --with-deps chromium
       - name: Install Rust and wasm-pack
         run: |
           rustup show
           cargo install wasm-pack --version 0.15.0 --locked
       - name: Test build and dev tooling
-        run: npm test
+        run: |
+          npm test
+          npm run test:code
       - name: Build and validate
         run: npm run build -- --release
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

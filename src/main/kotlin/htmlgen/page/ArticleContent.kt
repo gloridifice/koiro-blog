@@ -1,6 +1,7 @@
 package htmlgen.page
 
 import ServerPath
+import buildsystem.CodeHighlighter
 import decodeURL
 import htmlgen.component.Catalogue
 import htmlgen.component.ComponentAssets
@@ -59,6 +60,7 @@ class ArticleContent(
     markdownText: String,
     val filePath: Path,
     private val images: ImageAssets,
+    private val highlighter: CodeHighlighter,
     private val imageLoading: ImgLoading? = null,
     private val linkResolver: (String) -> String = { it },
     private val componentTitle: String = "HTML component",
@@ -376,24 +378,21 @@ class ArticleContent(
         val lang =
             node.children.find { it.type == MarkdownTokenTypes.FENCE_LANG }?.getTextInNode(markdownText)?.toString()
         val markers = lang.orEmpty().trim().split(Regex("\\s+"))
-        if ("html" in markers && "component" in markers) {
-            // Match the parser's fence indentation rules without altering source tabs/blank lines.
-            val indent = node.getTextInNode(markdownText).takeWhile { it == ' ' }.length
-            val source = node.children.dropWhile { it.type != MarkdownTokenTypes.EOL }.drop(1)
-                .takeWhile { it.type != MarkdownTokenTypes.CODE_FENCE_END }
-                .filter { it.type == MarkdownTokenTypes.CODE_FENCE_CONTENT ||
-                    it.type == MarkdownTokenTypes.CODE_LINE || it.type == MarkdownTokenTypes.EOL }
-                .joinToString("") { HtmlGenerator.trimIndents(it.getTextInNode(markdownText), indent).toString() }
-            renderComponent(source)
-            return
-        }
-        val codeLines = node.children.filter {
-                it.type == MarkdownTokenTypes.CODE_FENCE_CONTENT || it.type == MarkdownTokenTypes.CODE_LINE
-            }.joinToString("\n") { it.getTextInNode(markdownText).toString() }.replace("\t", "  ")
-        div {
-            classes += "code_block"
-            div {
-                classes += "code_part"
+        // Match the parser's fence indentation rules without altering source tabs/blank lines.
+        val indent = node.getTextInNode(markdownText).takeWhile { it == ' ' }.length
+        val source = node.children.dropWhile { it.type != MarkdownTokenTypes.EOL }.drop(1)
+            .takeWhile { it.type != MarkdownTokenTypes.CODE_FENCE_END }
+            .filter { it.type == MarkdownTokenTypes.CODE_FENCE_CONTENT ||
+                it.type == MarkdownTokenTypes.CODE_LINE || it.type == MarkdownTokenTypes.EOL }
+            .joinToString("") { HtmlGenerator.trimIndents(it.getTextInNode(markdownText), indent).toString() }
+        if ("html" in markers && "component" in markers) renderComponent(source)
+        else renderHighlightedCode(source.removeSuffix("\n"), lang)
+    }
+
+    private fun FlowContent.renderHighlightedCode(source: String, lang: String? = null) {
+        val language = lang.orEmpty().trim().substringBefore(' ').substringBefore('\t')
+        div("code_block") {
+            div("code_part") {
                 if (lang != null) {
                     div {
                         classes += arrayOf("code_lang", "rss-ignore")
@@ -402,8 +401,9 @@ class ArticleContent(
                 }
                 pre {
                     code {
-                        if (lang != null) classes += "language-${lang}"
-                        +codeLines
+                        if (language.isNotEmpty()) classes += "language-$language"
+                        // Only the highlighter's escaped text and generated spans are markup.
+                        unsafe { +highlighter.highlight(source.replace("\t", "    "), language, filePath) }
                     }
                 }
             }
@@ -436,16 +436,8 @@ class ArticleContent(
 
     private fun FlowContent.renderCodeBlock(node: ASTNode) {
         val codeLines = node.children.filter { it.type == MarkdownTokenTypes.CODE_LINE }
-            .joinToString("\n") { it.getTextInNode(markdownText).toString() }.replace("\t", "  ")
-        div {
-            classes += "code_block"
-            div {
-                classes += "code_part"
-                pre {
-                    code { +codeLines }
-                }
-            }
-        }
+            .joinToString("\n") { it.getTextInNode(markdownText).toString() }
+        renderHighlightedCode(codeLines)
     }
 
     private fun FlowContent.renderImage(node: ASTNode, imageStack: MutableList<Pair<ServerPath, String>>? = null) {

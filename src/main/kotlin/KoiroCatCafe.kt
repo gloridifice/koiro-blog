@@ -33,7 +33,9 @@ class KoiroCatCafe(private val databasePath: Path, outputPath: String,
         require(!outputRoot.isSymbolicLink()) { "Output must not be a symlink: $outputRoot" }
     }
 
-    fun generateAll() {
+    fun generateAll() = CodeHighlighter().use { generateAll(it) }
+
+    private fun generateAll(highlighter: CodeHighlighter) {
         val config = SiteConfig.load(i18nPath)
         val messages = Messages(config, i18nPath)
         val friends = FriendLinks.load(databasePath, config)
@@ -63,7 +65,7 @@ class KoiroCatCafe(private val databasePath: Path, outputPath: String,
         }
         val rssItems = config.locales.associate { it.tag to mutableListOf<String>() }
         for (bundle in timeline.filter { it.key.kind in setOf(ContentKind.BLOG, ContentKind.DEVLOG) }) {
-            val input = fingerprint(presentation, routeInput, bundle.directory.toString(), bundle.directory.resolve("meta.toml").readText(),
+            val input = fingerprint(presentation, highlighter.version, routeInput, bundle.directory.toString(), bundle.directory.resolve("meta.toml").readText(),
                 *bundle.variants.toSortedMap().entries.map { (tag, variant) -> fingerprint(tag, variant.sourcePath.readText()) }.toTypedArray())
             val paths = config.locales.map { routes.content(it, bundle.key).relativePath }.toSet()
             resources.atomic("article:${bundle.key}", input, paths, restoreSources = images::restore) {
@@ -71,7 +73,7 @@ class KoiroCatCafe(private val databasePath: Path, outputPath: String,
                     config.locales.associate { locale ->
                         val record = byLocale.getValue(locale.tag).getValue(bundle.key)
                         routes.content(locale, bundle.key).relativePath to render {
-                            articlePage(record, context(locale, PageKey.Article(bundle.key)), images)
+                            articlePage(record, context(locale, PageKey.Article(bundle.key)), images, highlighter)
                         }
                     }
                 }
@@ -108,7 +110,7 @@ class KoiroCatCafe(private val databasePath: Path, outputPath: String,
                     when (bundle.key.kind) {
                         ContentKind.BLOG -> BlogElement(record, ctx)
                         ContentKind.DEVLOG -> DevlogElement(record, images, ctx)
-                        ContentKind.ACTIVE -> ActiveElement(record, images, ctx)
+                        ContentKind.ACTIVE -> ActiveElement(record, images, ctx, highlighter)
                         else -> error("Project cannot enter timeline")
                     }
                 }

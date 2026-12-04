@@ -1,3 +1,4 @@
+import buildsystem.CodeHighlighter
 import htmlgen.ImageAssets
 import htmlgen.page.ArticleContent
 import kotlinx.html.div
@@ -14,9 +15,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class ArticleContentTest {
-    private fun renderHtml(markdown: String, root: Path = Path.of(".").toAbsolutePath()): String {
-        val article = ArticleContent(markdown, root.resolve("post.md"), ImageAssets(root, root.resolve("output")))
-        return createHTML(prettyPrint = false).div {
+    private fun renderHtml(markdown: String, root: Path = Path.of(".").toAbsolutePath()): String = CodeHighlighter().use { highlighter ->
+        val article = ArticleContent(markdown, root.resolve("post.md"), ImageAssets(root, root.resolve("output")), highlighter)
+        createHTML(prettyPrint = false).div {
             with(article) { showPostContent() }
         }
     }

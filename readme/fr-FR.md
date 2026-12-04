@@ -10,6 +10,8 @@ Un générateur de blog statique à partir de fichiers Markdown locaux et de mé
 
 Prérequis : JDK 21, Node.js 24, Git LFS et Rust installé avec rustup. Configurez `JAVA_HOME` pour utiliser le JDK 21. `rust-toolchain.toml` définit la version de Rust et la cible Wasm ; `npm ci` installe les dépendances verrouillées.
 
+Highlight.js et gpu-lexer colorent les blocs de code à la compilation. Pour utiliser le GPU, installez Chromium après `npm ci` avec `npx playwright install chromium`, ou définissez `BROWSER_CHANNEL=msedge` pour utiliser Microsoft Edge déjà installé. Les lecteurs n’ont pas besoin de WebGPU.
+
 ```sh
 git lfs install --local
 git lfs pull

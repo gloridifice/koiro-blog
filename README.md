@@ -10,6 +10,8 @@ A static blog generator powered by local Markdown files with TOML metadata. No N
 
 Requires JDK 21, Node.js 24, Git LFS and Rust installed through rustup. Set `JAVA_HOME` to JDK 21. `rust-toolchain.toml` selects the Rust version and Wasm target; `npm ci` installs the locked build dependencies.
 
+Article code blocks are highlighted during the build with Highlight.js and gpu-lexer. For the GPU path, install Playwright’s Chromium after `npm ci` (`npx playwright install chromium`), or set `BROWSER_CHANNEL=msedge` to use an installed Microsoft Edge. Readers do not need WebGPU.
+
 ```sh
 git lfs install --local
 git lfs pull

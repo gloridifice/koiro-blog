@@ -19,6 +19,7 @@ git lfs install --local
 git lfs pull
 cargo install wasm-pack --version 0.15.0 --locked
 npm ci
+npx playwright install chromium
 npm run dev
 ```
 
@@ -31,6 +32,8 @@ The default build includes drafts with `published = false` in shared `meta.toml`
 `npm run dev` serves `dist/` on the loopback interface and watches SCSS. If the generated index, manifest or Wasm is missing, it first runs a full build. Existing output is reused; styles are compiled before serving. The default port is 8000; occupied ports are skipped until a free one is found. Always use the URL printed in the terminal. Override the starting port with `npm run dev -- --port 9000` (or `PORT`), and optionally bind another interface with `--host 0.0.0.0`. Only expose this development server on a trusted network.
 
 Refresh the browser after style changes; this is not browser live reload. Stop both the server and Sass watcher with Ctrl+C. Content, Kotlin, static assets and Rust are not watched: run `npm run build` to regenerate them.
+
+Code highlighting happens before Kotlin commits the generated HTML. Highlight.js handles registered languages and aliases; only unlabelled or unsupported languages need the local Playwright WebGPU browser. Use `BROWSER_CHANNEL=msedge` with an installed Edge instead of downloading Chromium if preferred. Highlighted snippets are cached separately in `build/code-highlights/`; remove that directory as well as `dist/` for a completely cold build. `npm run test:code` checks the generated article with reader JavaScript disabled.
 
 Other commands:
 

@@ -10,6 +10,8 @@
 
 需要 JDK 21、Node.js 24、Git LFS，以及通过 rustup 安装的 Rust。将 `JAVA_HOME` 指向 JDK 21。`rust-toolchain.toml` 指定 Rust 版本及 Wasm 目标；`npm ci` 安装锁定的构建依赖。
 
+文章代码块在构建时由 Highlight.js 和 gpu-lexer 着色。使用 GPU 路径时，请在 `npm ci` 后运行 `npx playwright install chromium`，或设置 `BROWSER_CHANNEL=msedge` 使用已安装的 Microsoft Edge。读者无需 WebGPU。
+
 ```sh
 git lfs install --local
 git lfs pull

@@ -13,9 +13,12 @@
     "wasm": "node scripts/site.mjs wasm",
     "test": "node --test scripts/site.test.mjs scripts/dev.test.mjs",
     "test:components": "node --test scripts/article-components.test.mjs",
-    "test:toc": "node --test scripts/article-toc.test.mjs"
+    "test:toc": "node --test scripts/article-toc.test.mjs",
+    "test:code": "node --test scripts/article-code.test.mjs"
   },
   "devDependencies": {
+    "gpu-lexer": "0.0.7",
+    "highlight.js": "11.12.0",
     "lucide-static": "1.63.0",
     "parse5": "8.0.1",
     "playwright": "1.64.1",
