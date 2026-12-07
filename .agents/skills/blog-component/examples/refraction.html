@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>折射实验</title>
+<title>Refraction experiment</title>
 <!-- Standalone preview only; html component hosts inject the registered presets. -->
 <link rel="stylesheet" href="../../../../assets/component/component.css">
 <script defer src="../../../../assets/component/range.js"></script>
@@ -21,19 +21,19 @@
 </head>
 <body>
 <main class="kc-root refraction">
-  <section class="kc-panel" aria-label="折射实验">
+  <section class="kc-panel" aria-label="Refraction experiment">
     <div class="kc-panel-head">
-      <div class="kc-tabs" role="tablist" aria-label="实验视图">
-        <button type="button" role="tab" id="diagram-tab" aria-selected="true" aria-controls="diagram-panel" tabindex="0">示意图</button>
-        <button type="button" role="tab" id="records-tab" aria-selected="false" aria-controls="records-panel" tabindex="-1">采样记录 <span id="record-count">0</span></button>
+      <div class="kc-tabs" role="tablist" aria-label="Experiment views">
+        <button type="button" role="tab" id="diagram-tab" aria-selected="true" aria-controls="diagram-panel" tabindex="0">Diagram</button>
+        <button type="button" role="tab" id="records-tab" aria-selected="false" aria-controls="records-panel" tabindex="-1">Samples <span id="record-count">0</span></button>
       </div>
       <span class="kc-badge">AIR → <span id="medium-badge">WATER</span></span>
     </div>
     <div role="tabpanel" id="diagram-panel" aria-labelledby="diagram-tab">
       <div class="kc-figure">
         <svg viewBox="0 0 600 258" role="img" aria-labelledby="figure-title figure-desc">
-          <title id="figure-title">光从空气进入水的折射路径</title>
-          <desc id="figure-desc">均匀介质，界面与底面水平，忽略反射光强。</desc>
+          <title id="figure-title">Refraction from air into water</title>
+          <desc id="figure-desc">Uniform medium with a flat surface and bottom. Reflected intensity is not shown.</desc>
           <rect class="water" x="22" y="97" width="556" height="132"/>
           <g id="grid" class="grid"><path d="M22 130H578 M22 163H578 M22 196H578 M90 97V229 M158 97V229 M226 97V229 M294 97V229 M362 97V229 M430 97V229 M498 97V229" fill="none"/></g>
           <path d="M22 97H578" stroke="var(--kc-muted)"/>
@@ -55,53 +55,53 @@
           <circle id="landing" r="3.5" fill="var(--kc-accent)"/>
           <text id="landing-label" class="point-label">Q</text>
         </svg>
-        <div class="kc-caption"><span>折射率</span><span>n₁ = 1.000 · n₂ = <span id="n-value">1.333</span></span></div>
+        <div class="kc-caption"><span>Refractive index</span><span>n₁ = 1.000 · n₂ = <span id="n-value">1.333</span></span></div>
       </div>
       <div class="kc-controls kc-controls--weighted">
         <div class="kc-field">
-          <label for="angle">入射角 θᵢ <output for="angle" id="angle-value" aria-live="off">40.0°</output></label>
+          <label for="angle">Incident angle θᵢ <output for="angle" id="angle-value" aria-live="off">40.0°</output></label>
           <input class="kc-range" id="angle" type="range" min="0" max="85" step="0.5" value="40">
         </div>
         <div class="kc-field">
-          <label for="medium">折射介质</label>
+          <label for="medium">Medium</label>
           <select class="kc-select" id="medium">
-            <option value="1.333" data-name="water">水 · 1.333</option>
-            <option value="1.473" data-name="glycerin">甘油 · 1.473</option>
-            <option value="1.500" data-name="glass">玻璃 · 1.500</option>
+            <option value="1.333" data-name="water">Water · 1.333</option>
+            <option value="1.473" data-name="glycerin">Glycerin · 1.473</option>
+            <option value="1.500" data-name="glass">Glass · 1.500</option>
           </select>
         </div>
         <div class="kc-field">
-          <label for="depth">深度 h / m</label>
+          <label for="depth">Depth h / m</label>
           <input class="kc-input" type="number" id="depth" min="1" max="100" step="1" value="10" aria-describedby="depth-error">
         </div>
       </div>
-      <p id="depth-error" class="kc-error" role="alert" hidden>深度请输入 1–100 之间的整数；暂保留上一次有效结果。</p>
+      <p id="depth-error" class="kc-error" role="alert" hidden>Enter a whole number from 1 to 100. The diagram still shows the last valid depth.</p>
       <div class="kc-toolbar">
-        <label class="kc-switch"><input id="guides" type="checkbox" role="switch" checked>辅助线</label>
+        <label class="kc-switch"><input id="guides" type="checkbox" role="switch" checked>Guides</label>
         <div class="kc-actions">
-          <button class="kc-button" id="reset" type="button">↺ 重置</button>
-          <button class="kc-button kc-button--primary" id="record" type="button">＋ 记录参数</button>
+          <button class="kc-button" id="reset" type="button">↺ Reset</button>
+          <button class="kc-button kc-button--primary" id="record" type="button">＋ Save sample</button>
         </div>
       </div>
-      <dl class="kc-metrics" aria-label="计算结果">
-        <div class="kc-metric"><dt>折射角 θᵣ</dt><dd><output id="ref-value" for="angle medium" aria-live="off">28.8</output><small>°</small></dd></div>
-        <div class="kc-metric"><dt>传播距离 t</dt><dd><output id="distance-value" for="angle medium depth" aria-live="off">11.41</output><small>m</small></dd></div>
-        <div class="kc-metric"><dt>水平位移 x</dt><dd><output id="offset-value" for="angle medium depth" aria-live="off">5.50</output><small>m</small></dd></div>
+      <dl class="kc-metrics" aria-label="Results">
+        <div class="kc-metric"><dt>Refracted angle θᵣ</dt><dd><output id="ref-value" for="angle medium" aria-live="off">28.8</output><small>°</small></dd></div>
+        <div class="kc-metric"><dt>Path length t</dt><dd><output id="distance-value" for="angle medium depth" aria-live="off">11.41</output><small>m</small></dd></div>
+        <div class="kc-metric"><dt>Horizontal offset x</dt><dd><output id="offset-value" for="angle medium depth" aria-live="off">5.50</output><small>m</small></dd></div>
       </dl>
     </div>
     <div role="tabpanel" id="records-panel" aria-labelledby="records-tab" hidden>
-      <div class="kc-table-region" tabindex="0" role="region" aria-label="采样数据">
-        <div class="kc-actions"><span class="kc-badge">本次会话 · 最多 8 条</span><button class="kc-button" id="clear" type="button" disabled>清空记录</button></div>
-        <div class="kc-empty" id="empty"><strong>还没有采样记录</strong>在示意图中调整参数，点击「记录参数」。</div>
+      <div class="kc-table-region" tabindex="0" role="region" aria-label="Sample data">
+        <div class="kc-actions"><span class="kc-badge">This session · Up to 8 samples</span><button class="kc-button" id="clear" type="button" disabled>Clear samples</button></div>
+        <div class="kc-empty" id="empty"><strong>No samples yet</strong>Adjust the diagram parameters and select Save sample.</div>
         <table class="kc-table" id="records-table" hidden>
-          <caption>记录保留采样时的参数；刷新后清空。</caption>
-          <thead><tr><th scope="col">介质 / 深度</th><th scope="col">θᵢ</th><th scope="col">θᵣ</th><th scope="col">x / m</th></tr></thead>
+          <caption>Each sample keeps its original parameters. Reloading clears the list.</caption>
+          <thead><tr><th scope="col">Medium / depth</th><th scope="col">θᵢ</th><th scope="col">θᵣ</th><th scope="col">x / m</th></tr></thead>
           <tbody id="records-body"></tbody>
         </table>
       </div>
     </div>
-    <div class="kc-status" id="status" role="status">✓ 参数有效，计算已更新。</div>
-    <noscript><p class="kc-error">需要启用 JavaScript 才能计算和显示光路。</p></noscript>
+    <div class="kc-status" id="status" role="status">✓ Results updated.</div>
+    <noscript><p class="kc-error">Enable JavaScript to calculate and display the ray path.</p></noscript>
   </section>
 </main>
 <script>
@@ -146,7 +146,7 @@
     attributes('landing-label', { x: Q.x + 9, y: Q.y + 17 });
 
     $('angle-value').textContent = degrees.toFixed(1) + '°';
-    $('angle').setAttribute('aria-valuetext', degrees.toFixed(1) + ' 度');
+    $('angle').setAttribute('aria-valuetext', degrees.toFixed(1) + ' degrees');
     $('ref-value').textContent = (ref / rad).toFixed(1);
     $('distance-value').textContent = (validDepth / dy).toFixed(2);
     $('offset-value').textContent = (validDepth * Math.tan(ref)).toFixed(2);
@@ -155,10 +155,10 @@
     $('medium-label').textContent = option.dataset.name;
     $('medium-badge').textContent = option.dataset.name.toUpperCase();
     $('n-value').textContent = n.toFixed(3);
-    $('figure-title').textContent = `光从空气进入${medium}的折射路径`;
-    $('figure-desc').textContent = `均匀介质，界面与底面水平，忽略反射光强。入射角 ${degrees.toFixed(1)} 度，折射角 ${(ref / rad).toFixed(1)} 度，深度 ${validDepth} 米，水平位移 ${(validDepth * Math.tan(ref)).toFixed(2)} 米。`;
+    $('figure-title').textContent = `Refraction from air into ${option.dataset.name}`;
+    $('figure-desc').textContent = `Uniform medium with a flat surface and bottom. Reflected intensity is not shown. Incident angle: ${degrees.toFixed(1)} degrees. Refracted angle: ${(ref / rad).toFixed(1)} degrees. Depth: ${validDepth} m. Horizontal offset: ${(validDepth * Math.tan(ref)).toFixed(2)} m.`;
     current = { degrees, ref: ref / rad, depth: validDepth, offset: validDepth * Math.tan(ref), medium };
-    status(!depthOK ? '！深度无效；请先修正输入。' : records.length >= 8 ? '✓ 已记录 8 条；清空记录后可继续采样。' : '✓ 参数有效，计算已更新。', !depthOK);
+    status(!depthOK ? 'Invalid depth. Correct it to save a sample.' : records.length >= 8 ? '✓ Sample limit reached. Clear the list to save more.' : '✓ Results updated.', !depthOK);
   }
   function showTab(name, focus = false) {
     for (const key of ['diagram', 'records']) {
@@ -200,14 +200,14 @@
   $('reset').addEventListener('click', () => {
     $('angle').value = '40'; $('medium').value = '1.333'; $('depth').value = '10'; $('guides').checked = true;
     $('angle').dispatchEvent(new Event('input', { bubbles: true }));
-    showGuides(); update(); status('✓ 已恢复默认参数，采样记录保留。');
+    showGuides(); update(); status('✓ Defaults restored. Existing samples kept.');
   });
   $('record').addEventListener('click', () => {
     if ($('record').disabled) return;
     records.push({ ...current }); renderRecords();
-    status(`✓ 已记录第 ${records.length} 组参数，可在「采样记录」中查看。`);
+    status(`✓ Saved sample ${records.length}. See the Samples tab.`);
   });
-  $('clear').addEventListener('click', () => { records.length = 0; renderRecords(); status('✓ 采样记录已清空。'); });
+  $('clear').addEventListener('click', () => { records.length = 0; renderRecords(); status('✓ Samples cleared.'); });
   update();
 })();
 </script>
