@@ -805,4 +805,4 @@ float3 OKLCHToOKLab(float3 lch)
 |---|---|---|
 | **Hung & Berns（1995）**：恒定色相匹配 | [Zenodo 数据页](https://zenodo.org/records/3367463) · [原论文](https://doi.org/10.1002/col.5080200506) | `Table III.csv`（固定明度）、`Table IV.csv`（变化明度） |
 | **Fairchild & Pirrotta（1991）**：表面色等明度匹配 | [数据整理页](https://grkmyldz148.github.io/color-perception-datasets/datasets/fairchild_pirrotta_1991.html) · [原论文](https://doi.org/10.1002/col.5080160608) | 整理包中的 `canonical.csv`，转录自论文 Table I |
-| **Liao & Xu（2024）**：屏幕色等明度匹配 | [作者发布的 Figshare 数据页](https://doi.org/10.6084/m9.figshare.26861512.v1) · [原论文](https://doi.org/10.1364/OE.534073) | `HK Experimental result.xlsx`，仓库内有[对应的 CSV](data/liao-xu-2024-xyz.csv) |
+| **Liao & Xu（2024）**：屏幕色等明度匹配 | [作者发布的 Figshare 数据页](https://doi.org/10.6084/m9.figshare.26861512.v1) · [原论文](https://doi.org/10.1364/OE.534073) | `HK Experimental result.xlsx` |
