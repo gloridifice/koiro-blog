@@ -39,8 +39,7 @@ body {
     height: 100vh;
     width: calc((100vw - var(--content-max-width)) / 2);
     box-sizing: border-box;
-    border: 24px solid var(--bg-color-0);
-    background-image: var(--bg-image-koiro-text-tile);
+    background: var(--bg-color-0);
 
     .navi {
       display: flex;
@@ -62,8 +61,6 @@ body {
 
   .contents {
     margin: 0;
-    border-left: solid var(--bg-color-2) 1px;
-    border-right: solid var(--bg-color-2) 1px;
     padding: 24px 36px 36px;
     background-color: var(--bg-color-0);
 
@@ -185,7 +182,6 @@ body {
       padding: 24px;
       width: 100%;
       max-width: none;
-      border: none;
       display: block;
     }
   }
