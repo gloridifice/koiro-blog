@@ -3,12 +3,15 @@
 ## Directory contract
 
 - `assets/` contains files copied unchanged into the site root. Its nested `assets/` directory preserves existing `/assets/...` URLs.
+- `sites/<name>/` contains a ready-to-serve static website with a nonempty `index.html`. Both build modes copy its files unchanged to `dist/sites/<name>/`. Use relative asset URLs. Files directly under `sites/` are not published. See [standalone site instructions](../sites/README.md).
 - `data/` contains content packages (`meta.toml`, `zh-CN.md`, optional language variants and attachments). Package folders and stable IDs use English `snake_case`; language filenames use hyphens.
 - `i18n/` contains locale registration and UI dictionaries. Chinese is the base dictionary, English is the default entry language; untranslated UI and content fall back without requiring English source files.
 - Kotlin generates root `index.html`, per-locale HTML/RSS and compatibility files; Sass generates `dist/assets/css/`, and wasm-pack generates `dist/pkg/`. Shared attachments are copied to `dist/images/content/`. Historical image aliases keep their original `/images/...` paths; the separate namespace avoids Windows case-folding collisions with names such as `Art` and `art`.
 - `dist/` is disposable and ignored by Git. Do not put source files or a separate Git checkout inside it.
 
 `assets/CNAME`, `assets/.nojekyll`, `assets/favicon.ico`, the album and third-party libraries are static inputs. The root index is generated, not a static input. Handwritten `reset.css` is also an input. Generated CSS, source maps, HTML, RSS and Wasm do not belong in `assets/`.
+
+Each site is public at `https://blog.koiro.xyz/sites/<name>/` after the normal `master` deployment. There is no generated blog link or directory listing. Only include trusted public files: scripts run on the blog's origin. Do not copy entire projects or credentials. Removing the directory removes the site on the next deployment. Local URLs ending in `/` are validated against `index.html` in that directory.
 
 ## Local build
 
