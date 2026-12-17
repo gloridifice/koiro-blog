@@ -48,8 +48,11 @@ export async function serve(root, { host = '127.0.0.1', port = 8000 } = {}) {
       const info = await stat(file);
       if (!info.isFile()) { response.writeHead(404).end(); return; }
       response.writeHead(200, { 'Content-Type': MIME[path.extname(file).toLowerCase()] ?? 'application/octet-stream', 'Content-Length': info.size });
-      if (request.method === 'HEAD') response.end();
-      else await pipeline(createReadStream(file), response);
+      if (request.method === 'HEAD' || info.size === 0) {
+        response.end(); return;
+      }
+      // A rebuild can grow the file mid-response. Never exceed the advertised Content-Length.
+      await pipeline(createReadStream(file, { end: info.size - 1 }), response);
     } catch (error) {
       if (response.headersSent) response.destroy();
       else response.writeHead(['ENOENT', 'ENOTDIR'].includes(error.code) ? 404 : 500).end();
