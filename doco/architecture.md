@@ -40,6 +40,8 @@ data/migration-map.toml ─→ routing/LocalizedRoutes   PageContext + ResolvedC
 
 友链是独立的结构化内容，集中保存在 `data/friends.toml`，不参与文章路由、时间线或 RSS。公共名称和 URL 与各语言名称覆盖、简介放在同一条目内；按目标语言、en-US、zh-CN 选择完整语言块。解析后的列表显式传给关于页，不扩充 PageContext。关于页每次全量生成，友链配置不进入文章或 RSS 的缓存指纹。
 
+`sites/` 存放可直接发布的独立静态网站。Node 构建将每个一级子目录原样复制到 `dist/sites/`，复用静态资源校验、图片缓存和过期清理；不运行子站构建脚本，不进入 Kotlin 内容、语言路由、导航或 RSS。发布沿用整站 `dist/`，详见[输出契约](specs/localized-output.md#独立静态网站)。
+
 每个已注册语言有独立目录及 RSS；assets、images、pkg 共享。index.html 由生成器输出，根入口按保存偏好、浏览器语言、英文默认值选择首页。直接语言 URL 不自动重定向。旧根页面和旧标题地址跳转中文稳定地址，根 rss.xml 为中文 XML 副本，历史图片 URL 由迁移清单维持。
 
 ## 工具与持久化

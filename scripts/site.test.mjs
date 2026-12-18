@@ -58,6 +58,42 @@ test('static images are reused until input changes, while other static files are
   assert.equal(existsSync(destination), false);
 });
 
+test('standalone sites keep their own paths and bytes and disappear when removed', t => {
+  const { root, write } = fixture(t);
+  const assets = path.join(root, 'assets');
+  const output = path.join(root, 'dist');
+  write('assets/.nojekyll');
+  write('sites/README.md', 'local instructions');
+  const page = '<script src="./assets/main.js"></script>';
+  write('sites/demo/index.html', page);
+  write('sites/demo/assets/main.js', 'demo()');
+  write('sites/other/index.html', page);
+  write('sites/other/assets/main.js', 'other()');
+  prepareOutput(assets, output);
+  assert.equal(readFileSync(path.join(output, 'sites/demo/index.html'), 'utf8'), page);
+  assert.equal(readFileSync(path.join(output, 'sites/demo/assets/main.js'), 'utf8'), 'demo()');
+  assert.equal(existsSync(path.join(output, 'sites/README.md')), false);
+  rmSync(path.join(root, 'sites/demo'), { recursive: true });
+  prepareOutput(assets, output);
+  assert.equal(existsSync(path.join(output, 'sites/demo')), false);
+  assert.equal(readFileSync(path.join(output, 'sites/other/assets/main.js'), 'utf8'), 'other()');
+});
+
+test('standalone sites must have an index and safe assets before replacing the previous build', t => {
+  const { root, write } = fixture(t);
+  write('assets/.nojekyll');
+  const previous = write('dist/sites/demo/index.html', 'previous');
+  const prepare = () => prepareOutput(path.join(root, 'assets'), path.join(root, 'dist'));
+  write('sites/demo/app.js', 'main()');
+  assert.throws(prepare, /demo.*index\.html/);
+  write('sites/demo/index.html', '');
+  assert.throws(prepare, /demo.*index\.html/);
+  write('sites/demo/index.html', 'new');
+  write('sites/demo/model.bin', 'version https://git-lfs.github.com/spec/v1\n');
+  assert.throws(prepare, /Git LFS pointer/);
+  assert.equal(readFileSync(previous, 'utf8'), 'previous');
+});
+
 test('an unsafe retained-file manifest is rejected before modifying output', t => {
   const { root, write } = fixture(t);
   write('assets/index.html', 'new');
@@ -122,6 +158,15 @@ test('local references resolve HTML entities, encoded paths, redirects, and CSS 
   assert.throws(() => checkLocalAssets(root), /target.html/);
 });
 
+test('directory links resolve to an existing index, including relative links within sites', t => {
+  const { root, write } = fixture(t);
+  write('sites/demo/index.html', '<a href="./">home</a><a href="/sites/demo/docs/?v=1#start">docs</a>');
+  const index = write('sites/demo/docs/index.html', 'docs');
+  checkLocalAssets(root);
+  rmSync(index);
+  assert.throws(() => checkLocalAssets(root), /\/sites\/demo\/docs\//);
+});
+
 test('generated manifest enforces exact filename case and safe paths on every platform', t => {
   const { root, write } = fixture(t);
   const names = ['images/content/blogs/art/post/image.png', 'images/blogs/Art/legacy/image.png'];
@@ -157,6 +202,9 @@ test('artifact validation rejects malformed RSS, undefined entities, wrong-langu
     write(`${locale}/rss.xml`, feed(locale));
   }
   const rss = write('rss.xml', feed(locales[0]));
+  write('sites/demo/assets/app.js', 'demo()');
+  assert.throws(() => validateSite(root), /demo.*index\.html/);
+  write('sites/demo/index.html', '<script src="./assets/app.js"></script>');
   validateSite(root);
   for (const invalid of ['<rss><channel></rss>', '<rss><channel>A & B</channel></rss>', '<rss><channel>&undefined;</channel></rss>']) {
     writeFileSync(rss, invalid);

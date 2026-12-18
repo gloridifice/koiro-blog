@@ -69,16 +69,40 @@ export function checkTree(root, excluded = []) {
   }
 }
 
+function siteDirectories(sites) {
+  const directories = [];
+  for (const entry of readdirSync(sites, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue; // Do not publish root files such as sites/README.md.
+    const directory = path.join(sites, entry.name);
+    // Match the exact filename even on case-insensitive development filesystems.
+    const index = path.join(directory, 'index.html');
+    const stat = readdirSync(directory).includes('index.html') && lstatSync(index);
+    if (!stat || !stat.isFile() || stat.size === 0) {
+      throw new Error(`Missing or empty standalone site entry: ${index}`);
+    }
+    directories.push(directory);
+  }
+  return directories;
+}
+
 export function prepareOutput(assets, output) {
   output = path.resolve(output);
   // Validate before touching the previous build, including dangling symlinks.
   checkTree(assets);
+  if (readdirSync(assets).some(name => name.toLowerCase() === 'sites')) {
+    throw new Error('Use sites/ instead of assets/sites/ for standalone sites');
+  }
+  const sites = path.resolve(assets, '../sites');
+  const hasSites = lstatSync(sites, { throwIfNoEntry: false }) !== undefined;
+  if (hasSites) checkTree(sites);
+  const directories = hasSites ? siteDirectories(sites) : [];
   let outputStat;
   try { outputStat = lstatSync(output); } catch (error) { if (error.code !== 'ENOENT') throw error; }
   if (outputStat?.isSymbolicLink()) throw new Error(`Refusing to replace output symlink: ${output}`);
-  const source = realpathSync(assets);
   const target = outputStat ? realpathSync(output) : path.resolve(realpathSync(path.dirname(output)), path.basename(output));
-  if (isWithin(source, target) || isWithin(target, source)) throw new Error('Assets and output directories must not overlap');
+  for (const source of [realpathSync(assets), hasSites ? realpathSync(sites) : sites]) {
+    if (isWithin(source, target) || isWithin(target, source)) throw new Error('Static inputs and output directories must not overlap');
+  }
   if (outputStat) checkTree(output);
   // Keep generated atoms and their manifests; Kotlin replaces full resources and
   // prunes obsolete generated files only after successful generation.
@@ -90,9 +114,15 @@ export function prepareOutput(assets, output) {
   }
   if (!Array.isArray(generated) || generated.some(entry => typeof entry !== 'string')) throw new Error('Invalid generated-file manifest');
   generated.forEach(generatedPathParts);
-  const staticFiles = [...walk(assets)].filter(file => lstatSync(file).isFile());
-  const relative = file => path.relative(assets, file).split(path.sep).join('/');
-  const imageFiles = staticFiles.filter(file => IMAGE_EXTENSIONS.has(path.extname(file).toLowerCase()));
+  const staticFiles = [];
+  for (const directory of [assets, ...directories]) {
+    const base = directory === assets ? assets : path.dirname(sites);
+    for (const file of walk(directory)) {
+      if (!lstatSync(file).isFile()) continue;
+      const name = path.relative(base, file).split(path.sep).join('/');
+      staticFiles.push({ file, name, image: IMAGE_EXTENSIONS.has(path.extname(file).toLowerCase()) });
+    }
+  }
   const cacheFile = path.join(output, '.static-image-cache.json');
   let oldImages = {};
   if (existsSync(cacheFile)) {
@@ -108,7 +138,8 @@ export function prepareOutput(assets, output) {
       }
     } catch { /* A missing or unreadable cache is a cold build. */ }
   }
-  const keep = new Set([...generated, ...imageFiles.map(relative), '.generated-site-files.json', '.incremental-site.json']);
+  const keep = new Set([...generated, '.generated-site-files.json', '.incremental-site.json']);
+  for (const { name, image } of staticFiles) if (image) keep.add(name);
   if (outputStat) {
     function prune(directory) {
       for (const entry of readdirSync(directory, { withFileTypes: true })) {
@@ -122,10 +153,8 @@ export function prepareOutput(assets, output) {
     prune(output);
   }
   const images = {};
-  for (const file of staticFiles) {
-    const name = relative(file);
+  for (const { file, name, image } of staticFiles) {
     const destination = path.join(output, name);
-    const image = IMAGE_EXTENSIONS.has(path.extname(file).toLowerCase());
     const input = image ? fileState(file) : null;
     const cached = oldImages[name];
     if (!image || cached?.input !== input || cached?.output !== fileState(destination)) {
@@ -171,7 +200,8 @@ export function checkLocalAssets(root) {
     for (const url of urls) {
       const decoded = localPath(url);
       if (!decoded) continue;
-      const target = decoded.startsWith('/') ? path.resolve(root, `.${decoded}`) : path.resolve(path.dirname(file), decoded);
+      const base = decoded.startsWith('/') ? path.resolve(root, `.${decoded}`) : path.resolve(path.dirname(file), decoded);
+      const target = decoded.endsWith('/') ? path.join(base, 'index.html') : base;
       if (!isWithin(root, target) || !existsSync(target) || !lstatSync(target).isFile() || !isWithin(root, realpathSync(target))) {
         failures.push(`${path.relative(root, file)} -> ${url}`);
       }
@@ -226,6 +256,8 @@ function readFeed(file) {
 
 export function validateSite(output) {
   checkTree(output);
+  const sites = path.join(output, 'sites');
+  if (existsSync(sites)) siteDirectories(sites);
   const required = [
     'index.html', 'home.html', 'blogs.html', 'portfolio.html', 'about.html', 'rss.xml',
     'CNAME', '.nojekyll', '.generated-site-files.json', 'assets/css/root.css',
