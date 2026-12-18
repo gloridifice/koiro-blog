@@ -45,7 +45,7 @@ Shared scripts can initialize preset controls; the component still owns its form
 - `--kc-font`, `--kc-mono`: system sans-serif and local JetBrains Mono with a monospace fallback. No bundled font.
 - Use 1px borders, 6px panel corners, and 4–5px control corners. The preset uses squircle corners where supported.
 - Typical internal spacing is 8, 12, 16, 20, or 24px. Avoid extra outer space that imitates a standalone page.
-- Labels and buttons are about 13px; use monospaced digits for readouts. Mobile tap targets should be at least 40px tall. Use approximately 200ms transitions and disable nonessential transitions for reduced motion.
+- Labels and buttons are about 13px; use monospaced digits for readouts. Mobile tap targets should generally be at least 40px tall; the compact parameter slider defaults to a 20px hit area. Use approximately 200ms transitions and disable nonessential transitions for reduced motion.
 
 ## Default structure
 

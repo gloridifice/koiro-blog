@@ -14,7 +14,7 @@ The blog and Obsidian already inject `component.css` and `range.js`. Do not link
 ## Appearance and behavior
 
 - The track has no circular thumb, border, or shadow. The default base is `#212121` and the fill is `#ce4623`; override them on an ancestor with `--kc-input-bg` or `--kc-accent`.
-- The centered track is 3px tall at rest, 6px on hover, and 8px during dragging. The hit area stays 40px tall.
+- The centered track is 3px tall at rest, 6px on hover, and 8px during dragging. The default hit area is 20px tall.
 - Thickness transitions take 180ms. Progress changes take 160ms for clicks and keyboard input and 45ms during a drag. The preset respects `prefers-reduced-motion`.
 - The shared script handles clicking and mouse or touch dragging, including clamping the value when the pointer leaves the track. Vertical touch gestures can still scroll the page.
 - Pointer interaction does not show a focus ring. Keyboard focus stays visible. A disabled slider does not respond or thicken.

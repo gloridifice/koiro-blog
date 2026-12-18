@@ -414,6 +414,8 @@ class ArticleContent(
         val document = org.jsoup.Jsoup.parse(source)
         if (document.documentType() == null) document.prependChild(org.jsoup.nodes.DocumentType("html", "", ""))
         document.outputSettings().prettyPrint(false)
+        val preferredWidth = document.head().selectFirst("meta[name=koiro-width]")
+            ?.attr("content")?.trim()?.toIntOrNull()?.takeIf { it > 0 }
         rewriteHtmlUrls(document, includeScripts = true)
         document.head().prependElement("meta").attr("charset", "utf-8")
         document.head().appendElement("meta").attr("name", "viewport")
@@ -429,7 +431,8 @@ class ArticleContent(
             attributes["sandbox"] = "allow-scripts"
             attributes["referrerpolicy"] = "no-referrer"
             // Match srcdoc's default scheme so dark hosts do not force an opaque canvas.
-            attributes["style"] = "display:block;width:100%;height:150px;border:0;background:transparent;color-scheme:normal"
+            attributes["style"] = "display:block;width:100%;height:150px;border:0;background:transparent;color-scheme:normal" +
+                (preferredWidth?.let { ";--component-width:${it}px" } ?: "")
             attributes["srcdoc"] = document.outerHtml()
         }
     }

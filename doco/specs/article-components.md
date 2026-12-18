@@ -34,6 +34,8 @@
 
 ## 尺寸与消息
 
+文章详情页的顶层组件默认与正文同宽。双栏对比等需要更多空间的组件，可在围栏开头或 HTML 的 `head` 内写 `<meta name="koiro-width" content="960">`。生成器读取 `head` 中第一条 `koiro-width`，以正整数指定理想宽度（CSS 像素，不带单位）。缺失或无效时使用正文宽度。组件居中，实际宽度不超过文章可用空间和 1120px；内部仍需适配窄屏。该声明不改变首页动态、嵌套组件或 Obsidian 预览的布局。
+
 父页面加载 `/assets/js/article-components.js`；组件内注入 `/assets/js/article-component-frame.js`，不依赖 Wasm 或第三方框架。
 
 iframe 默认宽度 100%、高度 150px、无边框。内部 ResizeObserver、资源 load 与字体就绪事件触发测量，使用 requestAnimationFrame 合并请求，通过 postMessage 上报。父页面校验消息类型、opaque origin `null` 和对应 iframe 的 contentWindow，只接受有限正数高度，向上取整并限制为 10000px；超出部分仍可在 iframe 内滚动。父页面在初始化和 iframe load 时请求测量，避免加载先后顺序导致丢失初始高度。
@@ -60,7 +62,7 @@ CSS 按清单顺序放在作者样式之前，作者可正常覆盖；经典 JS 
 
 图片对比在文档就绪后补齐滑杆，左 A、右 B、初始 50%，支持鼠标、触摸和键盘。各实例独立、初始化幂等；不自动发现 DOMContentLoaded 后插入的实例。两侧按完整尺寸裁剪，不缩放单侧或透出另一图的透明区域；按 A 的自然比例展示，B 居中 cover。只有图片、滑杆和 caption，无边框、卡片或标题。原始图片和 caption 在禁用 JS 时保留。
 
-参数滑杆使用原生 `<input class="kc-range" type="range" min="0" max="100" step="1" value="42">` 并提供 label 或 aria-label。已注册的 `range.js` 在文档就绪时保留原输入，添加 `.kc-slider` 外壳和自绘轨道；不自动发现后插入的输入，重复初始化不重复绑定。原生输入继续负责标签、范围与步进、键盘、禁用和表单值，禁用 JS 时保留原生外观。底色 bg2 `#212121`、进度 accent `#ce4623`，可由 `--kc-input-bg` / `--kc-accent` 覆盖；无滑块和描边，常态/悬浮/拖拽厚度分别为 3/6/8px，点击区域始终 40px。鼠标、触摸支持点击和捕获拖拽，边界钳制；厚度 180ms、普通进度 160ms、拖拽进度 45ms 过渡，减少动态时关闭。点击和拖拽不显示焦点描边，键盘保留焦点提示，禁用时不可调整且不增厚。业务监听原输入的 input/change；程序修改 value 后发出冒泡 input 事件同步轨道和业务，范围属性变化及表单 reset 也同步轨道，不再手动维护旧的 `--value`。图片对比和未标记的 range 不受影响。最小示例见 `.agents/skills/blog-component/examples/range.html`。
+参数滑杆使用原生 `<input class="kc-range" type="range" min="0" max="100" step="1" value="42">` 并提供 label 或 aria-label。已注册的 `range.js` 在文档就绪时保留原输入，添加 `.kc-slider` 外壳和自绘轨道；不自动发现后插入的输入，重复初始化不重复绑定。原生输入继续负责标签、范围与步进、键盘、禁用和表单值，禁用 JS 时保留原生外观。底色 bg2 `#212121`、进度 accent `#ce4623`，可由 `--kc-input-bg` / `--kc-accent` 覆盖；无滑块和描边，常态/悬浮/拖拽厚度分别为 3/6/8px，点击区域默认高 20px。鼠标、触摸支持点击和捕获拖拽，边界钳制；厚度 180ms、普通进度 160ms、拖拽进度 45ms 过渡，减少动态时关闭。点击和拖拽不显示焦点描边，键盘保留焦点提示，禁用时不可调整且不增厚。业务监听原输入的 input/change；程序修改 value 后发出冒泡 input 事件同步轨道和业务，范围属性变化及表单 reset 也同步轨道，不再手动维护旧的 `--value`。图片对比和未标记的 range 不受影响。最小示例见 `.agents/skills/blog-component/examples/range.html`。
 
 新增预设先创建文件，再手动登记 Kotlin 清单并验证两个宿主。`exportComponentAssets` 导出并验证清单为 `build/generated/component-assets.json`，供插件打包；不维护第二份注册配置。作者自己的公式、数据和绘图逻辑仍可写在围栏里，不必全部注册为公共脚本。用法和维护步骤见 `.agents/skills/blog-component/`。
 

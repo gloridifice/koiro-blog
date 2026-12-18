@@ -71,10 +71,10 @@
 .kc-input[aria-invalid="true"] { border-color: var(--kc-danger); }
 .kc-error { margin: 0; padding: 0 20px 12px; color: var(--kc-danger); font-size: 13px; }
 /* Keep a usable native range until range.js supplies the custom visual track. */
-.kc-range { width: 100%; height: 40px; margin: 0; accent-color: var(--kc-accent, #ce4623); }
+.kc-range { width: 100%; height: 20px; margin: 0; accent-color: var(--kc-accent, #ce4623); }
 .kc-slider {
   position: relative; display: flex; align-items: center;
-  width: 100%; min-width: 0; height: 40px;
+  width: 100%; min-width: 0; height: 20px;
   cursor: pointer; touch-action: pan-y; user-select: none;
 }
 .kc-slider > input.kc-range {

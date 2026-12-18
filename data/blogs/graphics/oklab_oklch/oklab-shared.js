@@ -245,6 +245,82 @@
     return { fromLinearSrgb, toLinearSrgb, chromaRay, lightness, renderParams };
   }
 
+  /* OKHSL interpolation and cusp fits adapted from Björn Ottosson's ok_color.h.
+   * https://bottosson.github.io/posts/colorpicker/
+   * Copyright (c) 2021 Björn Ottosson
+   * Permission is hereby granted, free of charge, to any person obtaining a copy
+   * of this software and associated documentation files (the "Software"), to deal
+   * in the Software without restriction, including without limitation the rights
+   * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+   * copies of the Software, and to permit persons to whom the Software is
+   * furnished to do so, subject to the following conditions:
+   * The above copyright notice and this permission notice shall be included in all
+   * copies or substantial portions of the Software.
+   * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+   * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+   * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+   * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+   * SOFTWARE.
+   */
+  const TOE_SCALE = 1.206 / 1.03;
+  const toe = l => {
+    const x = TOE_SCALE * l - .206;
+    return .5 * (x + Math.sqrt(x * x + .12 * TOE_SCALE * l));
+  };
+  const untoe = l => l * (l + .206) / (TOE_SCALE * (l + .03));
+  const hueUnit = h => [Math.cos(h * Math.PI / 180), Math.sin(h * Math.PI / 180)];
+  const labAt = (l, c, [a, b]) => [l, c * a, c * b];
+
+  function cuspSlopes(model, h, unit) {
+    const [a, b] = unit;
+    const channel = -1.88170328 * a - .80936493 * b > 1 ? 0 : 1.81444104 * a - 1.19445276 * b > 1 ? 1 : 2;
+    const fits = [
+      [1.19086277, 1.76576728, .59662641, .75515197, .56771245],
+      [.73956515, -.45954404, .08285427, .12541070, .14503204],
+      [1.35733652, -.00915799, -1.15130210, -.50559606, .00692167],
+    ];
+    const [k0, k1, k2, k3, k4] = fits[channel];
+    let s = k0 + k1 * a + k2 * b + k3 * a * a + k4 * a * b;
+    const { lightnessAxis, direction, coneToSrgb } = model.renderParams(h, false);
+    const x = lightnessAxis.map((v, i) => v + s * direction[i]);
+    const row = coneToSrgb[channel];
+    const f = dot(row, x.map(v => v ** 3));
+    const df = dot(row, x.map((v, i) => 3 * v * v * direction[i]));
+    const ddf = dot(row, x.map((v, i) => 6 * v * direction[i] ** 2));
+    s -= f * df / (df * df - .5 * f * ddf);
+    const l = Math.cbrt(1 / Math.max(...model.toLinearSrgb(labAt(1, s, unit))));
+    return [s, l * s / (1 - l)];
+  }
+
+  function hslChromaParams(model, h, L) {
+    if (L <= 0 || L >= 1) return [0, 0, 0, 0, 0];
+    const unit = hueUnit(h), [a, b] = unit;
+    const [s, t] = cuspSlopes(model, h, unit);
+    const sMid = .11516993 + 1 / (7.44778970 + 4.15901240*b + a*(-2.19557347 + 1.75198401*b + a*(-2.13704948 - 10.02301043*b + a*(-4.24894561 + 5.38770819*b + 4.69891013*a))));
+    const tMid = .11239642 + 1 / (1.61320320 - .68124379*b + a*(.40370612 + .90148123*b + a*(-.27087943 + .61223990*b + a*(.00299215 - .45399568*b - .14661872*a))));
+    // Use the existing cubic gamut solver for the upper face instead of the reference approximation.
+    const max = L * s <= (1 - L) * t ? L * s : model.chromaRay(L, h).spans[0]?.[1] ?? 0;
+    if (!max) return [0, 0, 0, 0, 0];
+    const softMin = (x, y, p) => (x ** -p + y ** -p) ** (-1 / p);
+    const c0 = softMin(L * .4, (1 - L) * .8, 2);
+    const mid = .9 * max / Math.min(L * s, (1 - L) * t) * softMin(L * sMid, (1 - L) * tMid, 4);
+    const low = .8 * c0, high = .2 * mid * mid / (.64 * c0);
+    return [mid, low, 1 - low / mid, high, 1 - high / (max - mid)];
+  }
+
+  function hslChroma(s, [mid, low, kLow, high, kHigh]) {
+    const t = s < .8 ? s / .8 : (s - .8) / .2;
+    return s < .8 ? t * low / (1 - kLow * t) : mid + t * high / (1 - kHigh * t);
+  }
+
+  function hslSaturation(c, [mid, low, kLow, high, kHigh]) {
+    if (!mid) return 0;
+    const delta = c - mid;
+    return clamp(delta < 0 ? .8 * c / (low + kLow * c) : .8 + .2 * delta / (high + kHigh * delta));
+  }
+
   function createGlRenderer(source, wheel) {
     // Context type cannot change on an existing canvas. Keep the original for 2D fallback.
     const canvas = source.cloneNode(false);
@@ -274,6 +350,7 @@
       uniform ivec2 uSize;
       uniform bool uModel;
       uniform bool uWheel;
+      uniform bool uOkhsl;
       uniform float uHue;
       uniform float uLightness;
       uniform vec3 uLightnessAxis;
@@ -292,6 +369,17 @@
         return mix(1.055 * pow(v, vec3(1.0 / 2.4)) - 0.055, 12.92 * v, lessThanEqual(v, vec3(0.0031308)));
       }
 
+      vec3 toLinearRgb(float l, float c, vec3 direction) {
+        vec3 v = l * uLightnessAxis + c * direction;
+        vec3 cone = uPower == 3.0 ? v * v * v : sign(v) * pow(abs(v), vec3(uPower));
+        // Rows were uploaded as GLSL columns, so multiply the vector on the left.
+        return cone * uConeToSrgb;
+      }
+
+      float untoe(float l) {
+        return l * (l + 0.206) / (${TOE_SCALE} * (l + 0.03));
+      }
+
       vec3 sampleColor(int row, float t, float hue, float l, vec3 direction) {
         if (!uModel) {
           float a = t * min(l, 1.0 - l);
@@ -299,6 +387,11 @@
           return vec3(l) - a * max(vec3(-1.0), min(min(k - 3.0, 9.0 - k), 1.0));
         }
         vec4 info = texelFetch(uRows, ivec2(0, row), 0);
+        if (uOkhsl) {
+          float r = t < 0.8 ? t / 0.8 : (t - 0.8) / 0.2;
+          float c = t < 0.8 ? r * info.y / (1.0 - info.z * r) : info.x + r * info.w / (1.0 - texelFetch(uRows, ivec2(1, row), 0).r * r);
+          return encodeSrgb(toLinearRgb(untoe(l), c, direction));
+        }
         int count = int(info.w);
         if (count == 0) return info.rgb;
         // Match the CPU picker: concatenate sRGB intervals without filling gaps.
@@ -311,10 +404,7 @@
           if (remaining <= width) break;
           remaining -= width;
         }
-        vec3 v = info.y * uLightnessAxis + c * direction;
-        vec3 cone = uPower == 3.0 ? v * v * v : sign(v) * pow(abs(v), vec3(uPower));
-        // Rows were uploaded as GLSL columns, so multiply the vector on the left.
-        return encodeSrgb(cone * uConeToSrgb);
+        return encodeSrgb(toLinearRgb(info.y, c, direction));
       }
 
       vec3 wheelSample(int row, float radius) {
@@ -361,7 +451,7 @@
       return null;
     }
     const uniforms = Object.fromEntries([
-      'uRows', 'uSize', 'uModel', 'uWheel', 'uHue', 'uLightness', 'uLightnessAxis', 'uDirection', 'uSinAxis', 'uConeToSrgb', 'uPower',
+      'uRows', 'uSize', 'uModel', 'uWheel', 'uOkhsl', 'uHue', 'uLightness', 'uLightnessAxis', 'uDirection', 'uSinAxis', 'uConeToSrgb', 'uPower',
     ].map(name => [name, gl.getUniformLocation(program, name)]));
     const maxTextureSize = gl.getParameter(gl.MAX_TEXTURE_SIZE);
     gl.useProgram(program);
@@ -384,34 +474,36 @@
       return null;
     }
 
-    function draw({ model, minL, maxL, angleOffset }, value) {
+    function draw({ model, minL, maxL, angleOffset, okhsl }, value) {
       if (gl.isContextLost()) return false;
       gl.uniform1i(uniforms.uModel, Number(Boolean(model)));
       gl.uniform1f(uniforms.uHue, wheel ? angleOffset : value);
       if (wheel) gl.uniform1f(uniforms.uLightness, value);
+      gl.uniform1i(uniforms.uOkhsl, Number(okhsl));
       if (model) {
         const height = wheel ? WHEEL_HUES : canvas.height;
         const slices = Array.from({ length: height }, (_, y) => {
           const l = wheel ? value : minL + (1 - y / (height - 1)) * (maxL - minL);
           const h = wheel ? degrees(angleOffset + y * 360 / WHEEL_HUES) : value;
-          return { l, ...model.chromaRay(l, h) };
+          return okhsl ? hslChromaParams(model, h, untoe(l)) : { l, ...model.chromaRay(l, h) };
         });
-        const width = 1 + Math.max(...slices.map(({ spans }) => spans.length));
+        const width = okhsl ? 2 : 1 + Math.max(...slices.map(({ spans }) => spans.length));
         if (width > maxTextureSize || height > maxTextureSize) return false;
-        // One RGBA texel per interval; first texel describes the row or its fallback color.
+        // Each row stores either OKHSL curve coefficients or the LCH gamut intervals.
         const texels = new Float32Array(width * height * 4);
-        for (const [y, { l, at, spans }] of slices.entries()) {
+        for (const [y, slice] of slices.entries()) {
           const start = y * width * 4;
-          if (!spans.length) texels.set(emptyRayRgb(at), start);
+          if (okhsl) texels.set(slice, start);
           else {
-            texels.set([spanLength(spans), l, 0, spans.length], start);
-            for (const [i, span] of spans.entries()) texels.set(span, start + (i + 1) * 4);
+            const { l, at, spans } = slice;
+            if (!spans.length) texels.set(emptyRayRgb(at), start);
+            else {
+              texels.set([spanLength(spans), l, 0, spans.length], start);
+              for (const [i, span] of spans.entries()) texels.set(span, start + (i + 1) * 4);
+            }
           }
         }
-        const { lightnessAxis, direction, sinAxis, coneToSrgb, power } = model.renderParams(value, wheel);
-        const matrix = new Float32Array(coneToSrgb.flat());
-        if (!(Math.fround(power) > 0) || !texels.every(Number.isFinite) || !matrix.every(Number.isFinite) ||
-            ![...lightnessAxis, ...direction, ...sinAxis, power].every(v => Number.isFinite(Math.fround(v)))) return false;
+        if (!texels.every(Number.isFinite)) return false;
         if (width !== textureWidth || height !== textureHeight) {
           gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, width, height, 0, gl.RGBA, gl.FLOAT, texels);
           if (gl.getError() !== gl.NO_ERROR) return false;
@@ -420,6 +512,10 @@
         } else {
           gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, width, height, gl.RGBA, gl.FLOAT, texels);
         }
+        const { lightnessAxis, direction, sinAxis, coneToSrgb, power } = model.renderParams(value, wheel);
+        const matrix = new Float32Array(coneToSrgb.flat());
+        if (!(Math.fround(power) > 0) || !matrix.every(Number.isFinite) ||
+            ![...lightnessAxis, ...direction, ...sinAxis, power].every(v => Number.isFinite(Math.fround(v)))) return false;
         gl.uniform3fv(uniforms.uLightnessAxis, lightnessAxis);
         gl.uniform3fv(uniforms.uDirection, direction);
         gl.uniform3fv(uniforms.uSinAxis, sinAxis);
@@ -433,19 +529,22 @@
   }
 
   let nextPickerId = 0;
-  function mountColorPicker(root, { layout, model, reference = 'hsl', initialColor = '#F18154' } = {}) {
+  function mountColorPicker(root, { layout, model, reference = 'hsl', initialColor = '#F18154', space = 'oklch' } = {}) {
     if (root.dataset.pickerLayout) return;
     let sides;
     try {
       if (layout !== 'wheel' && layout !== 'square') throw new Error('layout 必须是 wheel 或 square。');
       if (reference !== 'hsl' && reference !== 'oklab') throw new Error('reference 必须是 hsl 或 oklab。');
       if (typeof initialColor !== 'string' || !/^#[0-9a-f]{6}$/i.test(initialColor)) throw new Error('initialColor 必须是 #RRGGBB 格式。');
+      if (space !== 'oklch' && !(space === 'okhsl' && model === undefined && reference === 'hsl')) {
+        throw new Error('OKHSL 仅支持与 sRGB 对照的标准 OKLab 模型。');
+      }
       sides = reference === 'oklab' ? [
         { name: '原版 OKLab', model: createModel() },
         { name: '训练模型', model: createModel(model) },
       ] : [
         { name: 'RGB' },
-        { name: 'OKLCH', model: createModel(model) },
+        { name: space.toUpperCase(), model: createModel(model), okhsl: space === 'okhsl' },
       ];
     } catch (error) {
       const message = root.ownerDocument.createElement('p');
@@ -505,6 +604,10 @@
 
     function colorRamp(pane, h, l) {
       if (!pane.model) return t => bytes(hslToRgb({ h, l, s: t }));
+      if (pane.okhsl) {
+        const L = untoe(l), unit = hueUnit(h), params = hslChromaParams(pane.model, h, L);
+        return s => bytes(pane.model.toLinearSrgb(labAt(L, hslChroma(s, params), unit)).map(encode));
+      }
       const { at, spans } = pane.model.chromaRay(l, h);
       if (!spans.length) {
         const color = bytes(emptyRayRgb(at));
@@ -644,15 +747,16 @@
       </section>`;
     }).join('') + `<span class="cp-help" id="${prefix}-keys">${keys}按住 Shift 可加大调整步幅。</span>
       <span class="cp-help" role="status"></span>
-      <p class="cp-caption">${reference === 'oklab'
+      <p class="cp-caption">${space === 'okhsl' ? (wheel ? '角度选色相，半径调饱和度，下方滑条调明度。' : '横向调饱和度，纵向调明度，下方滑条选色相。')
+        : reference === 'oklab'
         ? `${wheel ? '角度选色相，半径调色度，下方滑条调明度。' : '横向调色度，纵向调明度，下方滑条选色相。'}两侧选中的是同一个 sRGB 颜色，各自显示模型的 LCH 坐标。`
         : `${wheel ? '角度选色相，半径调饱和度或色度，下方滑条调明度。' : '横向调饱和度或色度，纵向调明度，下方滑条选色相。'}右侧只显示 sRGB 内可选的色度。`}${model ? '深灰区域无可选颜色。' : ''}</p>`);
 
     const panes = [...root.querySelectorAll('section')].map((section, i) => {
-      const { model } = sides[i];
+      const { model, okhsl = false } = sides[i];
       const [minL, maxL] = model?.lightness ?? [0, 1];
       return {
-        model, minL, maxL, angleOffset: model ? 0 : 342,
+        model, okhsl, minL, maxL, angleOffset: model ? 0 : 342,
         surface: section.querySelector('.cp-surface'), canvas: section.querySelector('.cp-surface canvas'),
         dot: section.querySelector('.cp-dot'), strip: section.querySelector('.cp-strip canvas'),
         input: section.querySelector('input'), value: section.querySelector('code'),
@@ -678,7 +782,9 @@
       const lastHue = pane.color?.h ?? 0;
       if (pane.model) {
         const { h, l, c } = rgbToOklch(pane.model, rgb, lastHue);
-        pane.color = { h, l, c, t: fractionAt(pane.model.chromaRay(l, h).spans, c) };
+        if (pane.okhsl) {
+          pane.color = { h, l: clamp(toe(clamp(l))), t: c ? hslSaturation(c, hslChromaParams(pane.model, h, l)) : 0 };
+        } else pane.color = { h, l, c, t: fractionAt(pane.model.chromaRay(l, h).spans, c) };
       } else {
         const { h, l, s } = rgbToHsl(rgb, lastHue);
         pane.color = { h, l, t: s };
@@ -687,7 +793,11 @@
     for (const pane of panes) syncSelection(pane);
 
     function select(pane, h, l, t) {
-      if (pane.model) {
+      if (pane.okhsl) {
+        const L = untoe(l), c = hslChroma(t, hslChromaParams(pane.model, h, L));
+        rgb = pane.model.toLinearSrgb(labAt(L, c, hueUnit(h))).map(encode);
+        pane.color = { h, l, t };
+      } else if (pane.model) {
         const { at, spans } = pane.model.chromaRay(l, h);
         const c = chromaAt(spans, t);
         const linear = at(c);
@@ -720,7 +830,9 @@
         pane.input.value = (wheel ? lightness * 100 : h).toFixed(1);
         pane.input.setAttribute('aria-valuetext', wheel ? `${(100 * l).toFixed(1)}%` : `${h.toFixed(1)}°`);
         const notation = reference === 'oklab' ? 'LCH' : 'oklch';
-        pane.value.textContent = pane.model ? `${notation}(${l.toFixed(4)} ${c.toFixed(4)} ${h.toFixed(2)})` : hex;
+        if (pane.okhsl) {
+          pane.value.textContent = `okhsl(${h.toFixed(2)}° ${(100 * t).toFixed(1)}% ${(100 * l).toFixed(1)}%)`;
+        } else pane.value.textContent = pane.model ? `${notation}(${l.toFixed(4)} ${c.toFixed(4)} ${h.toFixed(2)})` : hex;
         const planeKey = (wheel ? l : h).toFixed(5);
         if (pane.planeKey !== planeKey) {
           drawPlane(pane, wheel ? l : h);
@@ -788,5 +900,13 @@
 
   // Oklab.mountPicker(root, { layout: 'wheel' | 'square', model: { inputSpace, M1, M2, gamma } })
   // Omit model to use standard OKLab. Set reference: 'oklab' to compare two LCH models.
-  window.Oklab = Object.freeze({ createModel, mountPicker: mountColorPicker });
+  let standardModel;
+  function okhslToOklch(h, s, l) {
+    standardModel ??= createModel();
+    const L = untoe(clamp(l));
+    const C = hslChroma(clamp(s), hslChromaParams(standardModel, degrees(h), L));
+    return [L, C, h];
+  }
+
+  window.Oklab = Object.freeze({ createModel, mountPicker: mountColorPicker, okhslToOklch });
 })();

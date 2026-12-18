@@ -1,6 +1,6 @@
 id = "oklab_oklch"
 icon = "palette"
-published = false
+published = true
 class = "graphics"
-date = "2026-12-08"
+date = "2026-12-11"
 tags = ["Graphics", "Color"]
