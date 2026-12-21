@@ -54,9 +54,11 @@ document.querySelector('#set-value').onclick = () => {
     const article = '\n# Article rendering and component layout\n\n浓度 $N_i$。\n\n' +
       '$$ N_{new} = N_{previous} e^{-a\\Delta t} + \\frac{S}{a}(1-e^{-a\\Delta t}) + ' +
       '\\frac{fa}{a-b}(e^{-b\\Delta t}-e^{-a\\Delta t}) $$\n\n' +
-      '![Captioned](a.svg)\nFigure caption.\n\n`$literal$`\n';
+      '![Captioned](a.svg)\nFigure caption.\n\n`$literal$`\n\n![Standalone](b.svg)\n\n' +
+      '| Channel | Source | Destination | Reference | Difference |\n|---|---|---|---|---|\n' +
+      '| ColorTemperature | OriginalIlluminant | TargetIlluminant | ReferenceIlluminant | ChromaticAdaptation |\n';
     writeFileSync(path.join(post, 'zh-CN.md'), '```toml\ntitle = "Browser fixture"\nsummary = "Summary only"\n```\n' + article +
-      `\n\`\`\`html component\n${component}\n\`\`\`\n\n\`\`\`html component\n${component}\n\`\`\`\n` +
+      `\n\`\`\`html component\n${component}\n\`\`\`\n\n\`\`\`html component\n<meta name="koiro-width" content="960">\n${component}\n\`\`\`\n` +
       `\n\`\`\`html component\n<style>.kc-compare { --compare-caption-color: rgb(0,128,0); }</style>${comparison}${comparison}\n\`\`\`\n` +
       `\n\`\`\`html component\n${ranges}\n\`\`\`\n`);
     const relative = path.relative(ROOT, root).replaceAll('\\', '/');
@@ -81,9 +83,36 @@ document.querySelector('#set-value').onclick = () => {
     assert.equal(await page.locator('.equation .katex-display').count(), 1);
     assert.equal(await page.locator('.katex-error').count(), 0);
     assert.equal(await page.locator('code').textContent(), '$literal$');
-    for (const width of [1440, 768, 375, 320]) {
+    for (const width of [1440, 1200, 768, 375, 320]) {
       await page.setViewportSize({ width, height: 900 });
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `${width}px page overflow`);
+      const layout = await page.evaluate(() => {
+        const bounds = el => el.getBoundingClientRect();
+        const [normal, wide] = document.querySelectorAll('iframe.article-component');
+        const title = document.querySelector('.page_description');
+        const text = document.querySelector('p > img').parentElement;
+        const photo = document.querySelector('img[alt="Standalone"]');
+        const table = document.querySelector('.page_content table');
+        return {
+          widths: [text, normal, wide, photo].map(el => bounds(el).width),
+          centered: [title, text, normal, wide, photo, table.parentElement].every(el =>
+            Math.abs(bounds(el).left + bounds(el).right - document.documentElement.clientWidth) < 1),
+          tableWidth: bounds(table).width,
+          tableScroll: table.parentElement.scrollWidth > table.parentElement.clientWidth,
+          navLeft: bounds(document.querySelector('.sidebar_wrapper_right .navi')).left,
+          wideRight: bounds(wide).right,
+        };
+      });
+      assert.ok(layout.centered, `${width}px article center line`);
+      if (width === 1440) {
+        assert.deepEqual(layout.widths, [640, 640, 960, 800]);
+        assert.ok(layout.tableWidth > 640 && !layout.tableScroll, 'wide table uses available room');
+      }
+      if (width >= 1200) assert.ok(layout.wideRight < layout.navLeft, 'reserve space for navigation');
+      if (width < 400) {
+        assert.ok(layout.widths.every(w => w === width - 48), 'keep mobile gutters');
+        assert.ok(layout.tableScroll, 'wide table scrolls locally');
+      }
       const image = await page.locator('p > img').evaluate(el => {
         const rect = el.getBoundingClientRect();
         return { width: rect.width, height: rect.height, naturalWidth: el.naturalWidth, naturalHeight: el.naturalHeight,

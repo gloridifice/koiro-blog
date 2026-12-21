@@ -5,50 +5,53 @@ summary = "本文从人眼的视锥响应讲起，简单介绍了线性 RGB 到 
 ai-translation = false
 ```
 
-如果你用过 Godot，那你一定见过下面这样的取色器，它与其他软件中的取色器看起来略有不同。
+如果你用过 Godot，那你一定见过下面这样的取色器。
 
 ![Godot 中的取色器](<./images/Pasted image 20261210143545.jpg>)
 
-图里是 Godot 的 [OKHSL 圆形取色器](https://docs.godotengine.org/en/stable/classes/class_colorpicker.html#enum-colorpicker-pickershape)。OKHSL 和 OKLCH 都基于 OKLab，但明度和饱和度的刻度不同。下面的色轮用 OKLCH 和 sRGB 对比，从图里选中的颜色开始。
+图里是 Godot 的 [OKHSL 圆形取色器](https://docs.godotengine.org/en/stable/classes/class_colorpicker.html#enum-colorpicker-pickershape)。OKHSL 和 OKLCH 都基于 OKLab，但明度和饱和度的刻度不同。下面的色轮用 OKHSL 和 sRGB 对比。
 
 ```html component
-<title>RGB 与 OKLCH 取色器 · 色轮版</title>
-<main class="kc-root" id="picker" aria-label="RGB 与 OKLCH 色轮">
+<title>RGB 与 OKHSL 取色器 · 色轮版</title>
+<meta name="koiro-width" content="960">
+<main class="kc-root" id="picker" aria-label="RGB 与 OKHSL 色轮">
   <p class="kc-error" role="alert" hidden>未能加载取色器脚本 oklab-shared.js。</p>
   <noscript>启用 JavaScript 后可使用取色器。</noscript>
 </main>
 <script src="./oklab-shared.js"></script>
 <script>
   const picker = document.getElementById('picker');
-  if (window.Oklab) Oklab.mountPicker(picker, { layout: 'wheel', initialColor: '#FFE8C2' });
+  if (window.Oklab) Oklab.mountPicker(picker, { layout: 'wheel', space: 'okhsl', initialColor: '#FFE8C2' });
   else picker.querySelector('[role="alert"]').hidden = false;
 </script>
 ```
 
-右侧色轮整张图的 OKLCH 明度 $L$ 都相同。往外拖时你会发现，高明度下黄色还能很鲜艳，许多其他颜色却已经接近白色。这是 sRGB 色域形状造成的：同样的半径只表示走过了各自可选色度范围的同样比例，实际色度 $C$ 可以差很多。
+可以看到 OKHSL 的色相变化更均匀。同时，在同一明度值下，颜色的感知明度更一致。不过其也有一些特性，例如在高明度的时候，你会发现黄色和绿色的饱和度更高。这是因为人眼本身就对中长波段的光更敏感，因此在同等饱和度下，覆盖中长波段的颜色明度会更高。
 
 ```html component
-<title>RGB 与 OKLCH 取色器 · 方形色板版</title>
-<main class="kc-root" id="picker" aria-label="RGB 与 OKLCH 方形色板">
+<title>RGB 与 OKHSL 取色器 · 方形色板版</title>
+<meta name="koiro-width" content="960">
+<main class="kc-root" id="picker" aria-label="RGB 与 OKHSL 方形色板">
   <p class="kc-error" role="alert" hidden>未能加载取色器脚本 oklab-shared.js。</p>
   <noscript>启用 JavaScript 后可使用取色器。</noscript>
 </main>
 <script src="./oklab-shared.js"></script>
 <script>
   const picker = document.getElementById('picker');
-  if (window.Oklab) Oklab.mountPicker(picker, { layout: 'square' });
+  if (window.Oklab) Oklab.mountPicker(picker, { layout: 'square', space: 'okhsl' });
   else picker.querySelector('[role="alert"]').hidden = false;
 </script>
 ```
 
-在方形取色器中，你能明显感觉到 sRGB 取色器高饱和度集中在了垂直中央、水平右端的区域，同时底部色相条不同角度的颜色对比更加强烈，面积也不均匀，例如黄色和品红色还有青色面积很小，绿色和蓝色面积很大。OKLCH 则更均匀，感知亮度也更一致。
+在方形取色器中，你能明显感觉到 sRGB 取色器高饱和度集中在了垂直中央、水平右端的区域，同时底部色相条不同角度的颜色对比更加强烈，面积也不均匀，例如黄色和品红色还有青色面积很小，绿色和蓝色面积更大。OKHSL 则更均匀，感知亮度也更一致。
 
-我对 OKLCH 这个色彩模型产生了好奇。它是怎么得来的？
+我对 OK 这个色彩空间产生了好奇。它是怎么得来的？
 
-先来澄清一下基本概念，OK 色彩空间的模型有两种，OKLab 和 OKLCH，前者在笛卡尔坐标系，后者在柱坐标系。
+先来澄清一下基本概念，常见的 OK 色彩空间有 OKLab、OKLCH 和 OKHSL，前者在笛卡尔坐标系，后两者在柱坐标系。
 
-- Lab 指 L（明度），a（红绿分量），b（蓝黄分量），这种分类方式很早就存在，例如 CIELAB 模型
-- LCH 分别指 L（明度），C（色度，类似饱和度），H（色相），其与 HSV 模型语义上是对应的
+- Lab 指明度、红绿分量 a、蓝黄分量 b，这种分类方式很早就存在，例如 CIELAB 模型
+- LCH 分别指明度、色度、色相，该空间可由 Lab 变换到柱坐标系得来
+- HSL 分别对应色相、饱和度、明度，该空间可由 LCH 重定标 L 和 C 项得来
 
 > OK 就是 Okay，其作者 Björn Ottosson 在采访中解释过 OKLab 这个命名：「一种类似 Lab，但足够好用的色彩空间」。
 
@@ -80,7 +83,7 @@ ai-translation = false
   <figcaption class="kc-caption" style="justify-content: center">CIE 2006 · 2° 视场 · 每 5 nm 一个采样点</figcaption>
 </figure>
 ```
- 图1：[CIE 2006 的 2° 视场视锥响应数据（按能量计）](https://cie.co.at/datatable/cie-2006-lms-cone-fundamentals-2-field-size-terms-energy)。
+ 图：[CIE 2006 的 2° 视场视锥响应数据（按能量计）](https://cie.co.at/datatable/cie-2006-lms-cone-fundamentals-2-field-size-terms-energy)
 
 如果入射光光谱的功率为 \(P(\lambda)\)，我们对其积分在可见光波段，在波长 $\lambda$ 上进行积分就可以的到三个响应值。
 \[  \begin{aligned} l&=\int P(\lambda)\bar l(\lambda)\,d\lambda\\ m&=\int P(\lambda)\bar m(\lambda)\,d\lambda\\ s&=\int P(\lambda)\bar s(\lambda)\,d\lambda \end{aligned} \]
@@ -137,7 +140,7 @@ ai-translation = false
 </figure>
 ```
 
-我们还不知道三个光谱带函数是什么，暂且将其写作：$P_R(\lambda), P_G(\lambda), P_B(\lambda)$ ，我们知道的是，它们是与设备有关的，同时，是亮度无关的（几乎是！）。我们将亮度写作乘以一个系数 r / g / b，最终公式为：
+我们还不知道三个光谱带函数是什么，暂且将其写作：$P_R(\lambda), P_G(\lambda), P_B(\lambda)$ 。我们知道的是，它们是与设备有关的，同时，是亮度无关的（几乎是！）。我们将亮度写作乘以一个系数 r / g / b，最终公式为：
 \[ P(\lambda)=rP_R(\lambda)+gP_G(\lambda)+bP_B(\lambda) \]
 由于 $P_R(\lambda), P_G(\lambda), P_B(\lambda)$ 几乎是亮度独立的，因此对于同一个设备（的同一个配置），三个函数的积分结果是常数，我们用 $k$ 来表示。将常数代入前面的积分结果（例如对 $l$ 细胞）：
 \[ l=k_{lR}r+k_{lG}g+k_{lB}b \]
@@ -145,13 +148,17 @@ ai-translation = false
 \[ \begin{bmatrix}l\\m\\s\end{bmatrix} = \begin{bmatrix} k_{lR}&k_{lG}&k_{lB}\\ k_{mR}&k_{mG}&k_{mB}\\ k_{sR}&k_{sG}&k_{sB} \end{bmatrix} \begin{bmatrix}r\\g\\b\end{bmatrix} \]
 我们称中间的变换矩阵为 $M_{rgb \to lms}$ ：
 \[ \begin{bmatrix}l\\m\\s\end{bmatrix} = M_{rgb \to lms}\begin{bmatrix}r\\g\\b\end{bmatrix} \]
-至此我们得到了线性的视锥感知响应控制值 $l m s$。不过人眼对亮度的感知不是线性的，而是近似指数或对数。OKLab 的作者把这三个响应分别做指数运算：
+至此我们得到了线性的视锥感知响应控制值 $LMS$。不过人眼对亮度的感知不是线性的，而是近似指数或对数。不过，OKLab 并没有直接使用上述视锥响应，而是借用了这个数学结构，通过数值优化得到一个近似视锥响应的空间。下文中的 $LMS$ 均指这个近似空间。
+
+由于人眼对亮度的感知并不是线性的，OKLab 的作者对这三个分量分别做了幂函数变换：
 $$  \begin{bmatrix} l'\\m'\\s' \end{bmatrix} =\begin{bmatrix} \sqrt[3] l\\\sqrt[3] m\\\sqrt[3]s \end{bmatrix} $$
 这里的指数为 $\frac{1}{3}$ 是一个拟合出来的结果，下文会具体介绍。
 
+> 准确来说，作者将指数作为参数，参与优化。得到了 0.323 的数字，后将其固定为 1/3，作为约束，继续优化矩阵参数
+
 至此，我们已经得到了一个符合人眼感知的色彩空间了。不过，目前为止，我们还没有一个符合人类操作直觉的控制项。现在的 $lms$ 的操作体验和 RGB 类似，中性灰在色彩空间的正对角线上。见下图，也就是三个轴值相等时为中性灰。
 
-> 之所以中性灰在仍然对角线上，是因为 $M_{rgb \to lms}$ 矩阵的每一行元素之和约等于 1。这个性质也使得 l/m/s 的范围保持在 0~1 之间。
+> 之所以中性灰在仍然对角线上，是因为 $M_{rgb \to lms}$ 矩阵的每一行元素非负且和约等于 1。这个性质也使得 l/m/s 的范围保持在 0~1 之间。
 
 ```html component
 <title>l′m′s′ 空间的中性灰</title>
@@ -426,12 +433,19 @@ $$\mathbf{OKLab}= M_2 \mathbf{LMS'}$$
 
 在这个空间，中性灰被变换到了 L 轴上。当 a 和 b 都为 0 时，颜色为中性灰。
 
-如果我们将 OKLab 变换到柱坐标系，就可以得到 $LMS'$ 版 HSV，也就是 OKLCH 模型，其中 LCH 分别对应 L 明度，C 色度，H 色相。
-
+如果我们将 OKLab 变换到柱坐标系，就可以得到 $LMS'$ 版的 LCH 模型：OKLCH 模型。其中 LCH 分别对应 L 明度，C 色度，H 色相。将 OKLCH 做重定标得到 OKHSL。定标会重新映射感知明度和色度，色相保持不变：
+$$
+l = toe(L) \\
+s = curve(C; L, H) \\
+$$
 ```html component
-<title>OKLCH 取色器</title>
+<title>OKLCH 与 OKHSL 取色器</title>
+<meta name="koiro-width" content="960">
 <style>
-  .axis-picker { --picker-padding: 12px; max-width: 460px; margin: 0 auto; }
+  .axis-comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(8px, 3vw, 24px); }
+  .axis-comparison .axis-picker { --picker-padding: clamp(8px, 2vw, 12px); min-width: 0; }
+  .axis-comparison h2 { margin: 0 0 6px; color: var(--kc-ink); font-size: 13px; }
+  .axis-comparison > section { min-width: 0; }
   .axis-picker .swatch { display: flex; align-items: flex-end; gap: 8px; min-height: 92px; padding: var(--picker-padding); background: #df6446; border-radius: 5px 5px 0 0; }
   .axis-picker .gamut-note { margin-left: auto; padding: 0 4px; border-radius: 3px; background: #171717; color: #fff; font-size: 11px; text-align: right; }
   .axis-picker .hex { flex: none; padding: 2px 8px; border-radius: 4px; background: #171717; color: #fff; font: 13px/1.65 var(--kc-mono); }
@@ -441,8 +455,16 @@ $$\mathbf{OKLab}= M_2 \mathbf{LMS'}$$
   .axis-picker .kc-field > output { min-width: 6ch; line-height: 1.4; text-align: right; }
   .axis-picker .kc-field > :is(.kc-slider, .kc-range) { height: 18px; }
   @media (pointer: coarse) { .axis-picker .kc-field > :is(.kc-slider, .kc-range) { min-height: 20px; } }
+  @media (max-width: 480px) {
+    .axis-comparison .axis-picker .kc-controls { grid-template-columns: minmax(0, 1fr) auto; }
+    .axis-comparison .axis-picker .kc-field > output { grid-column: 2; grid-row: 1; min-width: 0; }
+    .axis-comparison .axis-picker .kc-field > :is(.kc-slider, .kc-range) { grid-column: 1 / -1; }
+  }
 </style>
-<main class="kc-root kc-panel axis-picker">
+<main class="kc-root axis-comparison">
+<section aria-labelledby="axis-lch-title">
+<h2 id="axis-lch-title">OKLCH</h2>
+<div class="kc-panel axis-picker" id="axis-lch">
   <div class="swatch"><output class="hex" for="lightness chroma hue" aria-live="off">#DF6446</output><small class="gamut-note" hidden>超出 sRGB，预览已裁剪</small></div>
   <div class="kc-controls">
     <div class="kc-field">
@@ -461,38 +483,92 @@ $$\mathbf{OKLab}= M_2 \mathbf{LMS'}$$
       <output id="hue-value" for="hue" aria-live="off">35°</output>
     </div>
   </div>
-  <p class="kc-error shared-script-error" role="alert" hidden>未能加载取色器脚本 oklab-shared.js。</p>
-  <noscript><p class="kc-error">启用 JavaScript 后可使用取色器。</p></noscript>
+</div>
+</section>
+<section aria-labelledby="axis-hsl-title">
+<h2 id="axis-hsl-title">OKHSL</h2>
+<div class="kc-panel axis-picker" id="axis-hsl">
+  <div class="swatch" style="background-color: #c78e7f"><output class="hex" for="hsl-lightness hsl-saturation hsl-hue" aria-live="off">#C78E7F</output></div>
+  <div class="kc-controls">
+    <div class="kc-field">
+      <label for="hsl-lightness">L 明度</label>
+      <input class="kc-range" id="hsl-lightness" type="range" min="0" max="1" step="0.001" value="0.65">
+      <output id="hsl-lightness-value" for="hsl-lightness" aria-live="off">0.6500</output>
+    </div>
+    <div class="kc-field">
+      <label for="hsl-saturation">S 饱和度</label>
+      <input class="kc-range" id="hsl-saturation" type="range" min="0" max="1" step="0.0025" value="0.4">
+      <output id="hsl-saturation-value" for="hsl-saturation" aria-live="off">0.4000</output>
+    </div>
+    <div class="kc-field">
+      <label for="hsl-hue">H 色相（°）</label>
+      <input class="kc-range" id="hsl-hue" type="range" min="0" max="360" step="1" value="35">
+      <output id="hsl-hue-value" for="hsl-hue" aria-live="off">35°</output>
+    </div>
+  </div>
+</div>
+</section>
 </main>
+<p class="kc-root kc-error shared-script-error" role="alert" hidden>未能加载取色器脚本 oklab-shared.js。</p>
+<noscript><p class="kc-root kc-error">启用 JavaScript 后可使用取色器。</p></noscript>
 <script src="./oklab-shared.js"></script>
 <script>
 (() => {
-  const sliders = [...document.querySelectorAll('.kc-range')];
-  if (typeof window.oklabToSrgb !== 'function') {
+  const lch = document.querySelector('#axis-lch');
+  const hsl = document.querySelector('#axis-hsl');
+  const lchInputs = [...lch.querySelectorAll('.kc-range')];
+  const hslInputs = [...hsl.querySelectorAll('.kc-range')];
+  if (typeof window.Oklab?.okhslToOklch !== 'function') {
     document.querySelector('.shared-script-error').hidden = false;
-    for (const input of sliders) input.disabled = true;
+    for (const input of [...lchInputs, ...hslInputs]) input.disabled = true;
     return;
   }
-  function render() {
-    const [L, C, H] = sliders.map(input => {
-      const value = input.valueAsNumber;
-      document.getElementById(input.id + '-value').value = input.id === 'hue' ? `${value}°` : value.toFixed(3);
-      return value;
+  const read = inputs => inputs.map(input => input.valueAsNumber);
+  let syncing = false;
+  function syncPositions(source, target) {
+    target.forEach((input, i) => {
+      const { min, max, valueAsNumber } = source[i];
+      const fraction = (valueAsNumber - Number(min)) / (Number(max) - Number(min));
+      const old = input.value;
+      input.valueAsNumber = Number(input.min) + fraction * (Number(input.max) - Number(input.min));
+      if (input.value !== old) input.dispatchEvent(new Event('input', { bubbles: true }));
     });
-    const hue = (H % 360) * Math.PI / 180;
-    const a = C * Math.cos(hue), b = C * Math.sin(hue);
-    const { hex, inGamut } = window.oklabToSrgb(L, a, b);
-    document.querySelector('.gamut-note').hidden = inGamut;
-    document.querySelector('.swatch').style.backgroundColor = hex;
-    document.querySelector('.hex').value = hex;
   }
-  for (const input of sliders) input.addEventListener('input', render);
-  render();
+  function render(pane, inputs, precision, hex) {
+    inputs.forEach((input, i) => {
+      const v = input.valueAsNumber;
+      document.getElementById(input.id + '-value').value = i === 2 ? `${v}°` : v.toFixed(precision);
+    });
+    pane.querySelector('.swatch').style.backgroundColor = hex;
+    pane.querySelector('.hex').value = hex;
+  }
+  function preview(L, C, H) {
+    const hue = (H % 360) * Math.PI / 180;
+    return window.oklabToSrgb(L, C * Math.cos(hue), C * Math.sin(hue));
+  }
+  function sync(fromLch) {
+    if (syncing) return;
+    syncing = true;
+    try {
+      syncPositions(...(fromLch ? [lchInputs, hslInputs] : [hslInputs, lchInputs]));
+      const { hex, inGamut } = preview(...read(lchInputs));
+      const [l, s, h] = read(hslInputs);
+      const okhsl = preview(...Oklab.okhslToOklch(h, s, l));
+      lch.querySelector('.gamut-note').hidden = inGamut;
+      render(lch, lchInputs, 3, hex);
+      render(hsl, hslInputs, 4, okhsl.hex);
+    } finally {
+      syncing = false;
+    }
+  }
+  for (const input of lchInputs) input.addEventListener('input', () => sync(true));
+  for (const input of hslInputs) input.addEventListener('input', () => sync(false));
+  sync(true);
 })();
 </script>
 ```
 
-最终，如果只是想在软件中加入 OKLab，那知道这个转换公式即可：
+最终，如果只是想在软件中加入 OKLab，那使用最终转换公式即可：
 $$
 \mathbf{OKLab} =M_2\sqrt[3]{M_1\mathbf{RGB}}
 $$
@@ -505,7 +581,7 @@ $$ \begin{aligned} L&=L\\ C&=\sqrt{a^2+b^2}\\ H&=\operatorname{atan2}(b,a) \end{
 
 # 拟合
 
-我想你已经和我一样好奇这些矩阵中的魔法数字是如何得到的。OKLab 的作者使用了数值优化的方法。如果你和我一样没有什么面对数值优化问题的经验，那一定会对下面的内容新鲜。
+我想你和我一样好奇这些矩阵中的魔法数字是如何得到的。OKLab 的作者使用了数值优化的方法。如果你和我一样没有什么面对数值优化问题的经验，那一定会对下面的内容新鲜。
 
 > 不过现今神经网络技术盛行，我想软件工作者朋友们应该有在接触机器学习的过程中了解过一些数值优化的知识吧
 
@@ -515,8 +591,11 @@ $$ \begin{bmatrix}x\\y\\z\end{bmatrix} = M_{rgb \to xyz}\begin{bmatrix}r\\g\\b\e
 \[ \begin{bmatrix}l\\m\\s\end{bmatrix} = M_1\begin{bmatrix}x\\y\\z\end{bmatrix} \]
 OKLab 的作者首先定义了色彩模型：
 $$ f(\mathbf{XYZ}) =M_2(M_1\mathbf{XYZ})^\gamma $$
-这和我们上文用到的公式一样，不过现在我们并不知道 $M_2, M_1, \gamma$ 的值。
 
+
+这和我们上文用到的公式类似，不过现在我们并不知道 $M_2, M_1, \gamma$ 的值。
+
+> 注意这里的 $M_1$ 和我们上文用到的 $M_1$ 值并不相同，我们借用相同的写法。
 > 顺带一体，这个变换过程也是一个极小的全连接神经网络（MPL）。其有一个隐藏层，两个线性变换层，和一个非线性激活层。
 
 OKLab 用了人眼感知上 L（明度）相同的数据集、C（色度）相同的数据集、H（色相）相同的数据集来拟合：
@@ -554,15 +633,13 @@ OKLab 用了人眼感知上 L（明度）相同的数据集、C（色度）相�
 
 > OKLab 的拟合使用了三组数据集，其中两组由已有的色貌模型 CAM16 计算生成（蒸馏），一组来自真实的人类视觉心理物理实验。CAM16 是 2016 发布的色貌模型，改进自 CIECAM02，色貌模型用于预测人在特定观察环境下对颜色的主观感知。
 
-拟合的过程如下。先剧透一下，这是一个经典的基于梯度的优化过程。
+拟合的过程如下。作者没有明确说明使用了什么数值优化方法。我们推测其是一个基于梯度的优化过程（一种十分常见的数值优化方式）。
 
 具体来说，我们先给两个矩阵与一个 $\gamma$ 的总计 9 + 9 + 1 = 19 个未知数随机赋值，然后计算与结果的误差（损失）。我们的目标是让误差最小，方法是根据误差调整 19 个未知数的值。
 
 根据误差调整未知数的过程使用的方法叫做 **梯度下降法**。这个方法具体来说是这样的。
 
-我们先定义一个损失函数 $E$，这个函数用于评估当前输出结果与预期输出结果的差异。
-
-不过，由于我们并不知道 OKLab 的理想输出结果，我们手上只有数据集。所有不能直接计算误差。
+我们先定义一个损失函数 $E$，这个函数用于评估当前输出结果与预期输出结果的差异。不过，由于我们并不知道 OKLab 的理想输出结果，我们手上只有数据集。所有不能直接计算误差。
 
 OKLab 作者用了一个有趣的方法：我们取数据集中任何两个感知明度 L 相同的颜色：A 和 B（XYZ 空间），将其用当前模型转换到 OKLCH（未训练）空间，得到两个输出颜色：C 和 D，然后交换 C 和 D 颜色的明度 L，得到 C' 和 D'。
 
@@ -579,31 +656,57 @@ $$
 类似的，对于色度和色相做相同的工作即可。
 
 得到了三个属性的误差后，进行加权平均：
-$$ E=0.2E_L+0.81E_C+0.49E_H $$
-（哦不，原文没有公布到底是哪里来的这些魔法数字）
+$$ E=w_LE_L+w_CE_C+w_HE_H $$
+（原文没有公布这些权重值，不过我们也可以使用等权平均进行训练，见下文）
 
 之后使用梯度下降法：
 $$ x_{t+1}=x_t-\eta\frac{dE(x_t)}{dx} $$
-经过足够轮次的训练，模型会逐渐收敛到我们理想的数值。
+经过足够轮次的训练，模型会逐渐收敛到我们理想的数值。为了确定输出的坐标系，作者加入了额外的约束条件。
 
-为了确定统一的坐标系，作者加入了额外的约束：
-- D65 白点对应 \((1,0,0)\)
-- 固定 \(b\) 轴正方向所对应的黄色
-- 固定明度轴和色度平面的相对尺度
-- 最终阶段限制蓝色色域向内折叠
+## 约束条件
 
-# 自己拟合一份
+XYZ 空间的 D65 参考白的坐标是 $W = (0.950456,1,1.089058)$ 。
+
+### 1. D65 映射到 (1,0,0)
+
+- LMS 在 $(1,1,1)$ 是白色（D65 参考白）
+- OKLab 在 $(1,0,0)$ 是白色（D65 参考白）
+
+用公式表达就是：
+$$
+M_1 W=(1,1,1)^T, \ M_2(1,1,1)^T=(1,0,0)^T
+$$
+这个约束在优化器中体现为，我们让优化器算出矩阵每行前两个参数，第三个参数由约束条件计算。例如 $M_1$ 一行的三个参数为 $(u,v,w)$，那么：
+$$
+w=\frac{1-uW_x-vW_y}{W_z}
+$$
+> 由于我们只做了矩阵乘法，没有加偏置，黑色还是 (0, 0, 0)，不需要额外约束
+### 2. 矩阵必须可逆
+
+矩阵奇异的意思是矩阵没有逆矩阵。矩阵必须可逆，我们才能逆变换 OKLab 回 XYZ 空间。我们在训练过程中要求矩阵不接近奇异。
+
+具体做法是：如果在某一步出现了不合格的矩阵，我们会退回到上一步，改用走半步和换方向的方式重试。如果重试多次失败，就会停止这次训练，认为训练失败。
+
+### 3. 色相和色度尺度
+
+- 由于旋转或统一缩放 ab 平面并不会改变损失函数的输出，因此我们需要需要额外标定色相方向和色度尺度。作者将正 b 轴对齐 CAM16 的黄色方向，并使 50% 灰附近明度轴与色度平面的色差比例符合 CIEDE2000 的预测。这两个约束可以通过旋转和缩放矩阵 $M_2$ 实现。
+- 另外，为了防止 sRGB 色域在蓝色附近向内折叠，作者还加入了额外的几何约束，具体实现时可以对色域边界的内凹程度施加惩罚。
+
+> 在下面的章节，我自己拟合模型的过程中，我并没有使用这三个约束
+
+# 自己拟合一份模型
 
 我让 LLM 和 Coding Agent 帮我搭建了一套拟合环境，试着自己跑了一下拟合过程。训练过程比想象中的快和顺利。训练器使用 Rust 实现，使用 Wgpu 作为图形 API 负责 GPU 加速。
 
-之前提到 L/C/h 在做误差加权平均的时候使用了三个魔法数字。
+之前提到 L/C/h 在做误差加权平均的时候使用了三个权重数字。
 
-> $$ E=0.2E_L+0.81E_C+0.49E_h $$
+> $$ E=w_LE_L+w_CE_C+w_hE_h $$
 
 我们来使用等权平均训练一下试试吧！也就是 $E=\frac{E_L+E_C+E_h}{3}$：
 
 ```html component
 <title>原版 OKLab 与训练模型 · 方形色板</title>
+<meta name="koiro-width" content="960">
 <main class="kc-root" id="picker" aria-label="原版 OKLab 与训练模型的方形色板对比">
   <p class="kc-error" role="alert" hidden>未能加载取色器脚本 oklab-shared.js。</p>
   <noscript>启用 JavaScript 后可使用取色器。</noscript>
@@ -631,7 +734,9 @@ $$ x_{t+1}=x_t-\eta\frac{dE(x_t)}{dx} $$
 </script>
 ```
 
-看起来很接近呀！我让 Agent 收集了外部三个数据集（未用于训练）进行了测试：
+> 本次实验并没有完全复现原作者的所有约束。我固定了指数 $\gamma=1/3$，施加了 D65 白点约束，并要求矩阵可逆。不过，我们没有校准色相方向和色度尺度，也没有加入蓝色色域的防折叠约束。因此我们的色度数值和色相角度并不能直接与 OKLab 对照。
+
+看起来很接近呀，我让 Agent 收集了外部三个数据集（未用于训练）进行了测试：
 
 | 外部测试（RMSE，误差越低越好）                  |  官方 OKLab |     三项等权模型 |
 | ---------------------------------- | --------: | ---------: |
@@ -640,20 +745,14 @@ $$ x_{t+1}=x_t-\eta\frac{dE(x_t)}{dx} $$
 | Fairchild & Pirrotta 1991：表面色等明度匹配 |  **7.19** |       7.23 |
 | Liao & Xu 2024：屏幕色等明度匹配            | **14.54** |      14.79 |
 
-效果非常不错！色相的误差更低，明度和色度的误差稍稍高了一点。几份数据集的来源请见[附录](#附录)。
-
-> 在这类评估中，用与目标任务匹配的独立人眼实验数据评估，是科学的方法。例如想要评估感知明度，就使用感知明度数据集。
-
-下面是本次实验获取训练、验证、测试数据集的方式：
+效果非常不错！色相的误差更低，明度和色度的误差稍稍高了一点。几份数据集的来源请见[附录](#附录)。下面是本次实验获取训练、验证、测试数据集的方式：
 
 | 数据集 | 来源与配对规则                                                                                                              |           训练 |         验证 |         测试 |
 | --- | -------------------------------------------------------------------------------------------------------------------- | -----------: | ---------: | ---------: |
 | 明度  | [CAM16](https://doi.org/10.1002/col.22131) 合成                                                                        |     10,000 对 |    2,000 对 |   10,000 对 |
 | 色度  | CAM16 合成                                                                                                             |     10,000 对 |    2,000 对 |   10,000 对 |
 | 色相  | [Ebner & Fairchild（1998）人眼恒定色相实验](https://doi.org/10.1117/12.298269)，从[原始数据存档](https://zenodo.org/records/3362536)导入 | 1,710 对（9 组） | 570 对（3 组） | 570 对（3 组） |
-CMA16 是一个色貌模型，与色彩模型不同的是。它考察的是人眼在当前环境下这个表面看起来是什么颜色。
-
-CMA16 的输出结果包含三个坐标：J、C、h（明度、色度、色相）。需要理解的是，有两个色貌 A B，如果 A 和 B 的这三个值一样，那么人对它们的观感就是一样的。
+CMA16 是一个色貌模型，与色彩模型不同的是。它考察的是人眼在当前环境下这个表面看起来是什么颜色。CMA16 的输出结果包含三个坐标：J、C、h（明度、色度、色相）。需要理解的是，有两个色貌 A B，如果 A 和 B 的这三个值一样，那么人对它们的观感就是一样的。
 
 在生成数据的时候，使用的是如下观看条件：
 
@@ -669,31 +768,6 @@ CMA16 的输出结果包含三个坐标：J、C、h（明度、色度、色相�
 对于色度，做同样的操作，获取数据。
 
 > 随机数使用来 ChaCha8 伪随机数，不过并不是关键，采用其他随机数算法也可以
-
-## 约束条件
-
-XYZ 空间的 D65 参考白的坐标是 $W = (0.950456,1,1.089058)$ 。
-
-### 1. 定位 D65 参考白
-
-- LMS 在 $(1,1,1)$ 是白色（D65 参考白）
-- OKLab 在 $(1,0,0)$ 是白色（D65 参考白）
-
-用公式表达就是：
-$$
-M_1 W=(1,1,1)^T, \ M_2(1,1,1)^T=(1,0,0)^T
-$$
-这个约束在优化器中体现为，我们让优化器算出矩阵每行前两个参数，第三个参数由约束条件计算。例如 $M_1$ 一行的三个参数为 $(u,v,w)$，那么：
-$$
-w=\frac{1-uW_x-vW_y}{W_z}
-$$
-> 由于我们只做了矩阵乘法，没有加偏置，黑色还是 (0, 0, 0)，不需要额外约束
-### 2. 矩阵必须可逆
-
-矩阵奇异的意思是矩阵没有逆矩阵。矩阵必须可逆，我们才能逆变换 OKLab 回 XYZ 空间。我们在训练过程中要求矩阵不接近奇异。
-
-具体做法是：如果在某一步出现了不合格的矩阵，我们会退回到上一步，改用走半步和换方向的方式重试。如果重试多次失败，就会停止这次训练，认为训练失败。
-
 
 # 附录
 
@@ -796,6 +870,180 @@ float3 OKLCHToOKLab(float3 lch)
         lch.y * cos(lch.z),
         lch.y * sin(lch.z)
     );
+}
+
+/* OKHSL adapted from Björn Ottosson's ok_color.h:
+ * https://bottosson.github.io/posts/colorpicker/
+ * Copyright (c) 2021 Björn Ottosson
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
+
+static const float OKHSL_TOE_SCALE = 1.206 / 1.03;
+
+float OKHSLToe(float L)
+{
+    float x = OKHSL_TOE_SCALE * L - 0.206;
+    return 0.5 * (x + sqrt(x * x + 0.12 * OKHSL_TOE_SCALE * L));
+}
+
+float OKHSLToeInv(float l)
+{
+    return l * (l + 0.206) / (OKHSL_TOE_SCALE * (l + 0.03));
+}
+
+// 用 RGB 通道对色度的导数做一步 Halley 迭代，逼近 sRGB 色域边界。
+float OKHSLHalley(float f, float df, float ddf)
+{
+    return -f * df / (df * df - 0.5 * f * ddf);
+}
+
+float2 OKHSLFindCusp(float2 hueDir, float3 coneDir)
+{
+    float a = hueDir.x;
+    float b = hueDir.y;
+    float s;
+    float3 weights;
+    if (-1.88170328 * a - 0.80936493 * b > 1.0)
+    {
+        s = 1.19086277 + 1.76576728 * a + 0.59662641 * b + 0.75515197 * a * a + 0.56771245 * a * b;
+        weights = M1_INV[0];
+    }
+    else if (1.81444104 * a - 1.19445276 * b > 1.0)
+    {
+        s = 0.73956515 - 0.45954404 * a + 0.08285427 * b + 0.12541070 * a * a + 0.14503204 * a * b;
+        weights = M1_INV[1];
+    }
+    else
+    {
+        s = 1.35733652 - 0.00915799 * a - 1.15130210 * b - 0.50559606 * a * a + 0.00692167 * a * b;
+        weights = M1_INV[2];
+    }
+
+    float3 x = 1.0 + s * coneDir;
+    s += OKHSLHalley(dot(weights, x * x * x),
+        dot(weights, 3.0 * coneDir * x * x), dot(weights, 6.0 * coneDir * coneDir * x));
+    float3 rgb = OKLabToLinearRGB(float3(1.0, s * hueDir));
+    float L = pow(rcp(max(rgb.r, max(rgb.g, rgb.b))), 1.0 / 3.0);
+    return float2(L, L * s);
+}
+
+float OKHSLUpperFaceStep(float f, float df, float ddf)
+{
+    float u = df / (df * df - 0.5 * f * ddf);
+    return u >= 0.0 ? -f * u : 1e10;
+}
+
+// 返回 sRGB 色域内的三个标尺：C0（起始斜率）、Cmid（S=0.8）、Cmax（S=1）。
+// 输入要求 0 < L < 1，hueDir 为 OKLab a/b 平面中的单位向量。
+float3 OKHSLChromaScales(float L, float2 hueDir)
+{
+    float a = hueDir.x;
+    float b = hueDir.y;
+    float3 coneDir = mul(M2_INV, float3(0.0, hueDir));
+    float2 cusp = OKHSLFindCusp(hueDir, coneDir);
+    float2 stMax = cusp.y / float2(cusp.x, 1.0 - cusp.x);
+    float triangleChroma = min(L * stMax.x, (1.0 - L) * stMax.y);
+    float Cmax = triangleChroma;
+    if (L > cusp.x)
+    {
+        // 先与三角形相交，再向最先达到 1 的 RGB 通道修正。
+        float3 x = L + Cmax * coneDir;
+        float3 f = mul(M1_INV, x * x * x) - 1.0;
+        float3 df = mul(M1_INV, 3.0 * coneDir * x * x);
+        float3 ddf = mul(M1_INV, 6.0 * coneDir * coneDir * x);
+        Cmax += min(OKHSLUpperFaceStep(f.r, df.r, ddf.r),
+            min(OKHSLUpperFaceStep(f.g, df.g, ddf.g), OKHSLUpperFaceStep(f.b, df.b, ddf.b)));
+    }
+
+    float sMid = 0.11516993 + rcp(7.44778970 + 4.15901240 * b + a * (
+        -2.19557347 + 1.75198401 * b + a * (-2.13704948 - 10.02301043 * b + a * (
+        -4.24894561 + 5.38770819 * b + 4.69891013 * a))));
+    float tMid = 0.11239642 + rcp(1.61320320 - 0.68124379 * b + a * (
+        0.40370612 + 0.90148123 * b + a * (-0.27087943 + 0.61223990 * b + a * (
+        0.00299215 - 0.45399568 * b - 0.14661872 * a))));
+    float2 midInv = rcp(float2(L * sMid, (1.0 - L) * tMid));
+    midInv *= midInv;
+    float Cmid = 0.9 * (Cmax / triangleChroma) * sqrt(sqrt(rcp(dot(midInv, midInv))));
+    float2 baseInv = rcp(float2(L * 0.4, (1.0 - L) * 0.8));
+    float C0 = rsqrt(dot(baseInv, baseInv));
+    return float3(C0, Cmid, Cmax);
+}
+
+// OKLCH (L, C, H) -> OKHSL (H, S, l)。H 用弧度；S 和 l 的范围为 [0, 1]。
+// 输入应在 sRGB 色域内；超出表示范围的色度会钳到 S=1。
+float3 OKLCHToOKHSL(float3 lch)
+{
+    float L = saturate(lch.x);
+    float h = frac(lch.z / TAU) * TAU;
+    float l = saturate(OKHSLToe(L));
+    if (L <= 0.0 || L >= 1.0 || lch.y <= 1e-7)
+        return float3(h, 0.0, l);
+
+    float3 chroma = OKHSLChromaScales(L, float2(cos(h), sin(h)));
+    float C = min(lch.y, chroma.z);
+    bool high = C >= chroma.y;
+    float k0 = high ? chroma.y : 0.0;
+    float k1 = high ? 0.3125 * chroma.y * chroma.y / chroma.x : 0.8 * chroma.x;
+    float k2 = 1.0 - k1 / (high ? chroma.z - chroma.y : chroma.y);
+    float t = (C - k0) / (k1 + k2 * (C - k0));
+    float s = high ? 0.8 + 0.2 * t : 0.8 * t;
+    return float3(h, saturate(s), l);
+}
+
+// OKHSL (H, S, l) -> OKLCH (L, C, H)。
+float3 OKHSLToOKLCH(float3 hsl)
+{
+    float h = frac(hsl.x / TAU) * TAU;
+    float l = saturate(hsl.z);
+    if (l == 0.0 || l == 1.0)
+        return float3(l, 0.0, h);
+    float L = OKHSLToeInv(l);
+    float s = saturate(hsl.y);
+    if (s == 0.0)
+        return float3(L, 0.0, h);
+
+    float3 chroma = OKHSLChromaScales(L, float2(cos(h), sin(h)));
+    bool high = s >= 0.8;
+    float t = high ? (s - 0.8) / 0.2 : s / 0.8;
+    float k0 = high ? chroma.y : 0.0;
+    float k1 = high ? 0.3125 * chroma.y * chroma.y / chroma.x : 0.8 * chroma.x;
+    float k2 = 1.0 - k1 / (high ? chroma.z - chroma.y : chroma.y);
+    float C = k0 + t * k1 / (1.0 - k2 * t);
+    return float3(L, C, h);
+}
+
+float3 OKLabToOKHSL(float3 lab)
+{
+    return OKLCHToOKHSL(OKLabToOKLCH(lab));
+}
+
+float3 OKHSLToOKLab(float3 hsl)
+{
+    return OKLCHToOKLab(OKHSLToOKLCH(hsl));
+}
+
+float3 SRGBToOKHSL(float3 rgb)
+{
+    return OKLabToOKHSL(SRGBToOKLab(rgb));
+}
+
+float3 OKHSLToSRGB(float3 hsl)
+{
+    return saturate(OKLabToSRGB(OKHSLToOKLab(hsl)));
 }
 ```
 

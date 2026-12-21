@@ -25,6 +25,10 @@ body {
 }
 
 .post {
+  --post-text-width: 640px;
+  --post-wide-width: 1120px;
+  --post-gutter: clamp(24px, 3vw, 36px);
+
   font-size: 15px;
   color: var(--text-color-1);
   display: flex;
@@ -33,11 +37,11 @@ body {
   width: 100%;
 
   .sidebar_wrapper {
-    flex-grow: 1;
+    flex: 1 0 0;
+    min-width: 0;
     position: sticky;
     top: 0;
     height: 100vh;
-    width: calc((100vw - var(--content-max-width)) / 2);
     box-sizing: border-box;
     background: var(--bg-color-0);
 
@@ -60,9 +64,19 @@ body {
   }
 
   .contents {
+    // Reserve 8% on each side for the rail and navigation at their 1200px breakpoint.
+    width: 100%;
+    min-width: 0;
+    max-width: clamp(800px, 84%, calc(var(--post-wide-width) + 2 * var(--post-gutter)));
     margin: 0;
-    padding: 24px 36px 36px;
+    padding: 24px var(--post-gutter) 36px;
     background-color: var(--bg-color-0);
+
+    > :is(.header, .page_description, .article-translation-notices) {
+      width: 100%;
+      max-width: var(--post-text-width);
+      margin-inline: auto;
+    }
 
     .top_gap_space {
       height: 5vh;
@@ -83,7 +97,7 @@ body {
       border-radius: 6px;
       border: solid 1px var(--bg-color-3);
       background-color: var(--bg-color-1);
-      margin: 24px 0;
+      margin-block: 24px;
 
       h1 {
         margin: 6px 0;
@@ -136,6 +150,34 @@ body {
     }
   }
 
+  // Keep normal block flow and margin collapsing. Only top-level media can widen.
+  .page_content {
+    > :not(img, .image_wrapper, .table, .article-component) {
+      max-width: min(100%, var(--post-text-width));
+      margin-inline: auto;
+    }
+
+    > h2 {
+      width: auto;
+    }
+
+    > img {
+      display: block;
+      margin: 1em auto;
+    }
+
+    > .article-component {
+      max-width: var(--component-width, var(--post-text-width));
+      margin-inline: auto;
+    }
+
+    .table {
+      // Keep absolutely positioned KaTeX accessibility nodes inside the scroller.
+      position: relative;
+      overflow-x: auto;
+    }
+  }
+
   @media only screen and (max-width: 760px) {
     .navi {
       display: none;
@@ -180,8 +222,6 @@ body {
 
     .contents {
       padding: 24px;
-      width: 100%;
-      max-width: none;
       display: block;
     }
   }
