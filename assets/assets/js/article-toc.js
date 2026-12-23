@@ -1,9 +1,26 @@
 (() => {
   const rail = document.querySelector('.article-toc');
   const content = document.querySelector('.post > .contents');
-  if (!rail || !content) return;
-
   const desktop = matchMedia('(min-width: 1200px) and (hover: hover) and (pointer: fine)');
+  const post = content?.parentElement;
+  if (!post) return;
+
+  // Track viewport edges without covering links or interactive content.
+  function clearEdge() {
+    post.removeAttribute('data-hover-edge');
+  }
+  document.addEventListener('pointermove', event => {
+    if (!desktop.matches || event.pointerType === 'touch') return clearEdge();
+    const x = event.clientX / document.documentElement.clientWidth;
+    const edge = x <= 0.2 ? 'left' : x >= 0.8 ? 'right' : null;
+    if (!edge) return clearEdge();
+    if (post.dataset.hoverEdge !== edge) post.dataset.hoverEdge = edge;
+  });
+  document.documentElement.addEventListener('pointerleave', clearEdge);
+  window.addEventListener('blur', clearEdge);
+  desktop.addEventListener('change', clearEdge);
+
+  if (!rail) return;
   const columns = [...rail.querySelectorAll('.article-toc__column')];
   const root = columns[0];
   const links = [...rail.querySelectorAll('a')];

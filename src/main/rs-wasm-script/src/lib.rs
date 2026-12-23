@@ -1,4 +1,5 @@
 use wasm_bindgen::prelude::*;
+mod article_tables;
 mod avatar;
 mod image_stack;
 mod post_filter;
@@ -18,5 +19,6 @@ pub fn init_all() -> Result<(), JsValue> {
     init_touchable_avatar()?;
     init_image_stack()?;
     init_scroll_reveal()?;
+    article_tables::init()?;
     Ok(())
 }

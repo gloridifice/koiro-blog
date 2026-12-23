@@ -34,6 +34,8 @@
 
 ## 尺寸与消息
 
+详情页正文顶层组件 iframe 的上下外边距随视口宽度在 24–32px 之间变化；嵌套组件和首页动态仍为 16px。
+
 文章详情页的顶层组件默认与正文同宽。双栏对比等需要更多空间的组件，可在围栏开头或 HTML 的 `head` 内写 `<meta name="koiro-width" content="960">`。生成器读取 `head` 中第一条 `koiro-width`，以正整数指定理想宽度（CSS 像素，不带单位）。缺失或无效时使用正文宽度。组件居中，实际宽度不超过文章可用空间和 1120px；内部仍需适配窄屏。该声明不改变首页动态、嵌套组件或 Obsidian 预览的布局。
 
 父页面加载 `/assets/js/article-components.js`；组件内注入 `/assets/js/article-component-frame.js`，不依赖 Wasm 或第三方框架。

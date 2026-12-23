@@ -95,6 +95,7 @@ document.querySelector('#set-value').onclick = () => {
         const table = document.querySelector('.page_content table');
         return {
           widths: [text, normal, wide, photo].map(el => bounds(el).width),
+          componentGap: bounds(wide).top - bounds(normal).bottom,
           centered: [title, text, normal, wide, photo, table.parentElement].every(el =>
             Math.abs(bounds(el).left + bounds(el).right - document.documentElement.clientWidth) < 1),
           tableWidth: bounds(table).width,
@@ -104,9 +105,10 @@ document.querySelector('#set-value').onclick = () => {
         };
       });
       assert.ok(layout.centered, `${width}px article center line`);
+      assert.ok(layout.componentGap >= 16, `${width}px gap between adjacent components`);
       if (width === 1440) {
-        assert.deepEqual(layout.widths, [640, 640, 960, 800]);
-        assert.ok(layout.tableWidth > 640 && !layout.tableScroll, 'wide table uses available room');
+        assert.deepEqual(layout.widths, [600, 600, 960, 800]);
+        assert.ok(layout.tableWidth > 600 && !layout.tableScroll, 'wide table uses available room');
       }
       if (width >= 1200) assert.ok(layout.wideRight < layout.navLeft, 'reserve space for navigation');
       if (width < 400) {

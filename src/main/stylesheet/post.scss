@@ -25,7 +25,7 @@ body {
 }
 
 .post {
-  --post-text-width: 640px;
+  --post-text-width: 600px;
   --post-wide-width: 1120px;
   --post-gutter: clamp(24px, 3vw, 36px);
 
@@ -157,18 +157,56 @@ body {
       margin-inline: auto;
     }
 
+    > h1 { margin-block: 56px 20px; }
+
     > h2 {
       width: auto;
+      margin-block: 40px 16px;
+    }
+
+    > h3 { margin-block: 32px 12px; }
+    > p { margin-block: 16px; }
+    > :is(ul, ol, blockquote) { margin-block: 24px; }
+    > :is(ul, ol) > li + li { margin-top: 6px; }
+    > hr { margin-block: 40px; }
+
+    > :is(img, .image_wrapper, .table, .article-component, .code_block, .equation),
+    > p:has(> .equation:only-child) {
+      margin-block: clamp(24px, 3vw, 32px);
     }
 
     > img {
       display: block;
-      margin: 1em auto;
+      margin-inline: auto;
     }
 
     > .article-component {
       max-width: var(--component-width, var(--post-text-width));
       margin-inline: auto;
+    }
+
+    > .table > table {
+      max-width: min(100%, var(--post-text-width));
+
+      &.fill-text {
+        width: min(100%, var(--post-text-width));
+      }
+
+      // A short column needs no extra space; long text gets room to wrap.
+      tr:first-child > td {
+        min-width: min(8em, var(--column-natural-width, 0px));
+
+        @media (max-width: 480px) {
+          min-width: min(7em, var(--column-natural-width, 0px));
+        }
+      }
+
+      &.measure-columns {
+        width: max-content;
+        max-width: none;
+
+        tr:first-child > td { min-width: 0; }
+      }
     }
 
     .table {
@@ -187,6 +225,29 @@ body {
       .header {
         display: flex;
       }
+    }
+  }
+}
+
+@media (min-width: 1200px) and (hover: hover) and (pointer: fine) {
+  .post[data-hover-edge='left'] .article-toc,
+  .post[data-hover-edge='right'] .sidebar_wrapper_right .navi {
+    opacity: 1;
+  }
+
+  .article-toc,
+  .post .sidebar_wrapper .navi {
+    opacity: 0;
+
+    &:hover,
+    &:has(:focus-visible),
+    &[data-open],
+    &:has([aria-expanded='true']) {
+      opacity: 1;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      transition: opacity 200ms ease;
     }
   }
 }

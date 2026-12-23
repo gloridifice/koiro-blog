@@ -17,6 +17,7 @@ version = "0.3"
 features = [
   "Window",
   "Document",
+  "FontFaceSet",
   "Element",
   "HtmlElement",
   "HtmlImageElement",

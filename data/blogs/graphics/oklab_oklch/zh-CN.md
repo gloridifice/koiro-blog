@@ -13,8 +13,7 @@ ai-translation = false
 
 ```html component
 <title>RGB 与 OKHSL 取色器 · 色轮版</title>
-<meta name="koiro-width" content="960">
-<main class="kc-root" id="picker" aria-label="RGB 与 OKHSL 色轮">
+<main class="kc-root" id="picker" aria-label="RGB 与 OKHSL 色轮" style="max-width: 560px; margin-inline: auto">
   <p class="kc-error" role="alert" hidden>未能加载取色器脚本 oklab-shared.js。</p>
   <noscript>启用 JavaScript 后可使用取色器。</noscript>
 </main>
@@ -30,8 +29,7 @@ ai-translation = false
 
 ```html component
 <title>RGB 与 OKHSL 取色器 · 方形色板版</title>
-<meta name="koiro-width" content="960">
-<main class="kc-root" id="picker" aria-label="RGB 与 OKHSL 方形色板">
+<main class="kc-root" id="picker" aria-label="RGB 与 OKHSL 方形色板" style="max-width: 560px; margin-inline: auto">
   <p class="kc-error" role="alert" hidden>未能加载取色器脚本 oklab-shared.js。</p>
   <noscript>启用 JavaScript 后可使用取色器。</noscript>
 </main>
@@ -60,7 +58,7 @@ ai-translation = false
 ```html component
 <title>人眼视锥响应</title>
 <figure class="kc-root" style="max-width: 460px; margin: 0 auto">
-  <svg viewBox="0 0 420 180" role="img" aria-labelledby="cone-title cone-desc" style="display: block; width: 100%; height: auto">
+  <svg viewBox="0 0 420 180" role="img" aria-labelledby="cone-title cone-desc" style="display: block; width: 100%; height: auto; max-height: 180px">
     <title id="cone-title">S、M、L 视锥细胞的归一化响应</title>
     <desc id="cone-desc">按 5 nm 采样，S、M、L 三条曲线的最高点分别位于 445、545、570 nm。M 和 L 的敏感波段大幅重叠。</desc>
     <path d="M48 42H388 M48 72H388 M48 102H388" fill="none" stroke="var(--kc-control-line)" stroke-dasharray="4 4"/>
@@ -92,7 +90,7 @@ ai-translation = false
 ```html component
 <title>理想显示器的 RGB 光谱</title>
 <figure class="kc-root" style="max-width: 460px; margin: 0 auto">
-  <svg viewBox="0 0 420 180" role="img" aria-labelledby="impulse-title impulse-desc" style="display: block; width: 100%; height: auto">
+  <svg viewBox="0 0 420 180" role="img" aria-labelledby="impulse-title impulse-desc" style="display: block; width: 100%; height: auto; max-height: 180px">
     <title id="impulse-title">理想化的 RGB 光谱：三根冲击</title>
     <desc id="impulse-desc">每个原色只发出单一波长的光，蓝、绿、红依次位于短波到长波。位置和强度为示意。</desc>
     <path d="M48 24V132H388" fill="none" stroke="var(--kc-muted)"/>
@@ -118,7 +116,7 @@ ai-translation = false
 ```html component
 <title>显示器的 RGB 光谱带</title>
 <figure class="kc-root" style="max-width: 460px; margin: 0 auto">
-  <svg viewBox="0 0 420 180" role="img" aria-labelledby="bands-title bands-desc" style="display: block; width: 100%; height: auto">
+  <svg viewBox="0 0 420 180" role="img" aria-labelledby="bands-title bands-desc" style="display: block; width: 100%; height: auto; max-height: 180px">
     <title id="bands-title">RGB 三个原色各占一段波长</title>
     <desc id="bands-desc">蓝、绿、红各有一条带宽不为零的曲线。峰值和带宽为示意，非特定显示器的实测数据。</desc>
     <path d="M48 24V132H388" fill="none" stroke="var(--kc-muted)"/>
@@ -163,7 +161,7 @@ $$  \begin{bmatrix} l'\\m'\\s' \end{bmatrix} =\begin{bmatrix} \sqrt[3] l\\\sqrt[
 ```html component
 <title>l′m′s′ 空间的中性灰</title>
 <style>
-  .lms-cube { max-width: 420px; margin: 0 auto; padding: 4px; }
+  .lms-cube { max-width: 320px; margin: 0 auto; padding: 4px; }
   .lms-cube svg { display: block; width: 100%; height: auto; cursor: grab; touch-action: none; user-select: none; }
   .lms-cube svg[data-dragging] { cursor: grabbing; }
   .lms-cube .edge { stroke: var(--kc-muted); stroke-opacity: .65; }
@@ -295,7 +293,7 @@ $$  \begin{bmatrix} l'\\m'\\s' \end{bmatrix} =\begin{bmatrix} \sqrt[3] l\\\sqrt[
 <title>l′m′s′ 取色器</title>
 <style>
   .axis-picker { --picker-padding: 12px; max-width: 460px; margin: 0 auto; }
-  .axis-picker .swatch { display: flex; align-items: flex-end; gap: 8px; min-height: 92px; padding: var(--picker-padding); background: #ed6354; border-radius: 5px 5px 0 0; }
+  .axis-picker .swatch { display: flex; align-items: flex-end; gap: 8px; min-height: 64px; padding: var(--picker-padding); background: #ed6354; border-radius: 5px 5px 0 0; }
   .axis-picker .gamut-note { margin-left: auto; padding: 0 4px; border-radius: 3px; background: #171717; color: #fff; font-size: 11px; text-align: right; }
   .axis-picker .hex { flex: none; padding: 2px 8px; border-radius: 4px; background: #171717; color: #fff; font: 13px/1.65 var(--kc-mono); }
   .axis-picker .kc-controls { grid-template-columns: max-content minmax(0, 1fr) max-content; gap: 2px 8px; padding: var(--picker-padding); }
@@ -374,7 +372,7 @@ $$\mathbf{OKLab}= M_2 \mathbf{LMS'}$$
 <title>OKLab 取色器</title>
 <style>
   .axis-picker { --picker-padding: 12px; max-width: 460px; margin: 0 auto; }
-  .axis-picker .swatch { display: flex; align-items: flex-end; gap: 8px; min-height: 92px; padding: var(--picker-padding); background: #808080; border-radius: 5px 5px 0 0; }
+  .axis-picker .swatch { display: flex; align-items: flex-end; gap: 8px; min-height: 64px; padding: var(--picker-padding); background: #808080; border-radius: 5px 5px 0 0; }
   .axis-picker .gamut-note { margin-left: auto; padding: 0 4px; border-radius: 3px; background: #171717; color: #fff; font-size: 11px; text-align: right; }
   .axis-picker .hex { flex: none; padding: 2px 8px; border-radius: 4px; background: #171717; color: #fff; font: 13px/1.65 var(--kc-mono); }
   .axis-picker .kc-controls { grid-template-columns: max-content minmax(0, 1fr) max-content; gap: 2px 8px; padding: var(--picker-padding); }
@@ -446,7 +444,7 @@ $$
   .axis-comparison .axis-picker { --picker-padding: clamp(8px, 2vw, 12px); min-width: 0; }
   .axis-comparison h2 { margin: 0 0 6px; color: var(--kc-ink); font-size: 13px; }
   .axis-comparison > section { min-width: 0; }
-  .axis-picker .swatch { display: flex; align-items: flex-end; gap: 8px; min-height: 92px; padding: var(--picker-padding); background: #df6446; border-radius: 5px 5px 0 0; }
+  .axis-picker .swatch { display: flex; align-items: flex-end; gap: 8px; min-height: 64px; padding: var(--picker-padding); background: #df6446; border-radius: 5px 5px 0 0; }
   .axis-picker .gamut-note { margin-left: auto; padding: 0 4px; border-radius: 3px; background: #171717; color: #fff; font-size: 11px; text-align: right; }
   .axis-picker .hex { flex: none; padding: 2px 8px; border-radius: 4px; background: #171717; color: #fff; font: 13px/1.65 var(--kc-mono); }
   .axis-picker .kc-controls { grid-template-columns: max-content minmax(0, 1fr) max-content; gap: 2px 8px; padding: var(--picker-padding); }
@@ -602,7 +600,7 @@ OKLab 用了人眼感知上 L（明度）相同的数据集、C（色度）相�
 
 ```html component
 <title>OKLab 拟合数据集示意</title>
-<svg class="kc-root" viewBox="0 0 440 304" role="img" aria-labelledby="fit-title" aria-describedby="fit-caption" style="display: block; width: 100%; max-width: 460px; height: auto; margin: 0 auto">
+<svg class="kc-root" viewBox="0 0 440 304" role="img" aria-labelledby="fit-title" aria-describedby="fit-caption" style="display: block; width: 100%; max-width: 460px; height: auto; max-height: 264px; margin: 0 auto">
   <title id="fit-title">分别固定感知明度、色度和色相的三组示意色样</title>
   <g fill="var(--kc-ink)" font-size="15" font-weight="600">
     <text x="12" y="25">数据集 A：相同感知明度 L</text>
@@ -706,8 +704,7 @@ $$
 
 ```html component
 <title>原版 OKLab 与训练模型 · 方形色板</title>
-<meta name="koiro-width" content="960">
-<main class="kc-root" id="picker" aria-label="原版 OKLab 与训练模型的方形色板对比">
+<main class="kc-root" id="picker" aria-label="原版 OKLab 与训练模型的方形色板对比" style="max-width: 560px; margin-inline: auto">
   <p class="kc-error" role="alert" hidden>未能加载取色器脚本 oklab-shared.js。</p>
   <noscript>启用 JavaScript 后可使用取色器。</noscript>
 </main>

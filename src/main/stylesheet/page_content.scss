@@ -1,3 +1,7 @@
+.article-component {
+  margin-block: 16px;
+}
+
 .page_content {
   text-align: justify;
 
@@ -419,11 +423,12 @@ t.italic {
 }
 
 a.link {
-  color: var(--text-color-2);
+  color: var(--accent-color);
   transition: color 0.3s;
 
-  &:hover {
-    color: var(--text-color-1);
+  &:hover,
+  &:focus-visible {
+    color: var(--accent-color-hover);
   }
 
   cursor: pointer;
@@ -450,7 +455,6 @@ a.link {
       td {
         text-align: left;
         padding: 10px 12px;
-        border: 1px solid var(--bg-color-2);
       }
     }
   }
